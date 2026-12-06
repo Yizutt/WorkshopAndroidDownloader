@@ -58,7 +58,7 @@ class UgcWorkshopDownloader(
                     }
                 }
 
-            val manifestRequestCode = if (connectResult.isSuccess) runCatching {
+            var manifestRequestCode = if (connectResult.isSuccess) runCatching {
                 contentClient.getManifestRequestCode(
                     appId = request.appId,
                     depotId = item.depotId,
@@ -69,6 +69,13 @@ class UgcWorkshopDownloader(
                 log("Manifest request code unavailable, retrying without request code: ${it.message}")
                 0uL
             } else 0uL
+            if (manifestRequestCode == 0uL) {
+                val communityCode = runCatching { SteamManifestCodeSource(client).requestCode(item.manifestId) }.getOrDefault(0uL)
+                if (communityCode > 0uL) {
+                    manifestRequestCode = communityCode
+                    log("Using community manifest request code=$communityCode for manifest=${item.manifestId}")
+                }
+            }
 
             val contentServers = if (connectResult.isSuccess) runCatching {
                 contentClient.getServersForSteamPipe()
