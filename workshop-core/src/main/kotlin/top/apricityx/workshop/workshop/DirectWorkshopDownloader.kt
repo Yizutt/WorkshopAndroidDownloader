@@ -1,6 +1,7 @@
 package top.apricityx.workshop.workshop
 
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -126,6 +127,7 @@ class DirectWorkshopDownloader(
             } catch (error: Throwable) {
                 lastError = error
                 log("Direct download attempt $attempt/$MAX_DIRECT_DOWNLOAD_ATTEMPTS failed: ${error.message}")
+                if (attempt < MAX_DIRECT_DOWNLOAD_ATTEMPTS) delay((500L * attempt).coerceAtMost(3_000L))
             }
         }
 
@@ -151,6 +153,6 @@ class DirectWorkshopDownloader(
     }
 
     companion object {
-        private const val MAX_DIRECT_DOWNLOAD_ATTEMPTS = 3
+        private const val MAX_DIRECT_DOWNLOAD_ATTEMPTS = 5
     }
 }

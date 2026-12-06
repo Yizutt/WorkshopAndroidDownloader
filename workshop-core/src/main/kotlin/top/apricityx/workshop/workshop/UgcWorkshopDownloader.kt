@@ -527,7 +527,7 @@ class UgcWorkshopDownloader(
 
     companion object {
         const val DEFAULT_MAX_CONCURRENT_CHUNKS = 4
-        private const val MAX_CHUNK_DOWNLOAD_ATTEMPTS = 3
+        private const val MAX_CHUNK_DOWNLOAD_ATTEMPTS = 5
         private const val CHUNK_RETRY_DELAY_MILLIS = 750L
     }
 }

@@ -71,8 +71,8 @@ class PublishedFileResolver(
                     metadataJson = payload,
                 )
 
-                details.hcontentFile != null && details.hcontentFile > 0 -> ResolvedWorkshopItem.UgcManifestItem(
-                    manifestId = details.hcontentFile.toULong(),
+                details.hcontentFile != null && details.hcontentFile > 0uL -> ResolvedWorkshopItem.UgcManifestItem(
+                    manifestId = details.hcontentFile,
                     depotId = (details.consumerAppId?.takeIf { it > 0 } ?: appId.toLong()).toUInt(),
                     title = title,
                     metadataJson = payload,
@@ -113,7 +113,7 @@ private data class PublishedFileDetailsDto(
     @SerialName("file_type")
     val fileType: Int? = null,
     @SerialName("hcontent_file")
-    val hcontentFile: Long? = null,
+    val hcontentFile: ULong? = null,
     @SerialName("consumer_app_id")
     val consumerAppId: Long? = null,
 )

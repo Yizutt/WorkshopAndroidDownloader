@@ -36,7 +36,10 @@ class WorkshopDownloadEngine(
         }
 
         suspend fun emitLog(message: String) {
-            logFile.appendText("[${Instant.now()}] $message\n")
+            runCatching {
+                logFile.parentFile?.mkdirs()
+                logFile.appendText("[${Instant.now()}] $message\n")
+            }
             send(DownloadEvent.LogAppended(message))
         }
 
@@ -45,7 +48,7 @@ class WorkshopDownloadEngine(
             emitLog("Resolving workshop metadata for app=${request.appId} publishedFileId=${request.publishedFileId}")
 
             val resolved = resolver.resolve(request.appId, request.publishedFileId)
-            metadataFile.writeText(resolved.metadataJson)
+            runCatching { metadataFile.parentFile?.mkdirs(); metadataFile.writeText(resolved.metadataJson) }
             emitLog("Metadata saved to ${metadataFile.name}")
 
             when (resolved) {

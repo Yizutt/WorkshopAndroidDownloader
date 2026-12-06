@@ -203,14 +203,19 @@ class DownloadCenterManager private constructor(
             state.copy(tasks = state.tasks.filterNot { it.id == taskId })
         }
 
-        runCatching {
-            stagingDirFor(task).deleteRecursively()
-        }.onFailure { error ->
-            Log.w(
-                WorkshopAppContract.logTag,
-                "Failed to delete staging files for taskId=$taskId",
-                error,
-            )
+        val sharedByOtherTask = _uiState.value.tasks.any {
+            it.appId == task.appId && it.publishedFileId == task.publishedFileId
+        }
+        if (!sharedByOtherTask) {
+            runCatching {
+                stagingDirFor(task).deleteRecursively()
+            }.onFailure { error ->
+                Log.w(
+                    WorkshopAppContract.logTag,
+                    "Failed to delete staging files for taskId=$taskId",
+                    error,
+                )
+            }
         }
 
         if (!wasActiveTask && _uiState.value.tasks.any { it.status == DownloadCenterTaskStatus.Queued }) {
@@ -340,6 +345,7 @@ class DownloadCenterManager private constructor(
         val taskClient = OkHttpClient.Builder()
             .applyDefaultHttpTimeouts()
             .applySteamHttpCompatibility()
+            .dns(SteamDohDns())
             .applyAppNetworkLogging("download-task")
             .cookieJar(steamWebCookieJar)
             .hostnameVerifier(experimentalWorkshopDirectAccessRuntime.hostnameVerifier)
