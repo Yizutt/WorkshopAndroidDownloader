@@ -1,6 +1,15 @@
 package top.apricityx.workshop.ui.screen
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -29,8 +38,13 @@ fun LibraryScreen(
     onRetry: () -> Unit,
     onOpenGame: (SteamGame) -> Unit,
     onRemoveGame: (SteamGame) -> Unit,
+    downloadedGames: List<top.apricityx.workshop.DownloadedGameUi> = emptyList(),
+    onOpenDownloadedGame: (UInt, String) -> Unit = { _, _ -> },
+    dlcDialog: top.apricityx.workshop.GameDlcDialogUiState? = null,
+    onCloseDlcDialog: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
+    androidx.compose.foundation.layout.Box(modifier = Modifier.fillMaxSize()) {
     when {
         isLoading && games.isEmpty() -> WorkshopLoadingBlock(
             label = "",
@@ -80,6 +94,18 @@ fun LibraryScreen(
                 }
             }
 
+            if (downloadedGames.isNotEmpty()) {
+                item {
+                    SectionHeading(
+                        title = "已下载游戏",
+                        subtitle = "点按查看该游戏的 DLC 与安装状态。",
+                    )
+                }
+                items(downloadedGames, key = { "dl-" + it.appId.toString() }) { g ->
+                    DownloadedGameRow(game = g, onClick = { onOpenDownloadedGame(g.appId, g.title) })
+                }
+            }
+
             item {
                 SectionHeading(
                     title = "已添加的游戏",
@@ -98,4 +124,49 @@ fun LibraryScreen(
             }
         }
     }
+    dlcDialog?.let { GameDlcListDialog(state = it, onClose = onCloseDlcDialog) }
+    }
+}
+
+@Composable
+private fun DownloadedGameRow(game: top.apricityx.workshop.DownloadedGameUi, onClick: () -> Unit) {
+    Surface(
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(game.title, style = MaterialTheme.typography.titleSmall)
+            Text("${game.depotCount} 个 depot", style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
+
+@Composable
+private fun GameDlcListDialog(state: top.apricityx.workshop.GameDlcDialogUiState, onClose: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text("${state.gameTitle} · DLC") },
+        text = {
+            if (state.loading) {
+                Text("正在读取 DLC 列表…")
+            } else if (state.error != null) {
+                Text("读取失败：${state.error}")
+            } else {
+                androidx.compose.foundation.lazy.LazyColumn(modifier = Modifier.heightIn(max = 420.dp)) {
+                    items(state.items.size) { index ->
+                        val e = state.items[index]
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(e.name, style = MaterialTheme.typography.bodyMedium)
+                            Text(if (e.installed) "已安装" else "未安装", style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onClose) { Text("关闭") } },
+    )
 }

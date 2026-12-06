@@ -395,6 +395,8 @@ class MainActivity : ComponentActivity() {
             onDismissUsageNotice = workshopViewModel::dismissUsageNoticeDialog,
             onDismissSteamDirectAccessFallbackDialog = workshopViewModel::dismissSteamDirectAccessFallbackDialog,
             onRequestRemoveGame = workshopViewModel::requestRemoveGame,
+            onOpenDownloadedGame = workshopViewModel::openDownloadedGameDlc,
+            onCloseGameDlcDialog = workshopViewModel::closeGameDlcDialog,
             onConfirmRemoveGame = workshopViewModel::confirmRemoveGame,
             onDismissRemoveGame = workshopViewModel::dismissRemoveGameDialog,
             onOpenModDetail = workshopViewModel::openModDetail,

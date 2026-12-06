@@ -165,7 +165,7 @@ class WorkshopViewModel(
                 val shouldRefreshModLibrary = nextSignature != lastDownloadCenterModSignature
                 lastDownloadCenterModSignature = nextSignature
                 _uiState.update { state ->
-                    state.copy(downloadCenterState = downloadCenterState)
+                    state.copy(downloadCenterState = downloadCenterState, downloadedGames = buildDownloadedGames(downloadCenterState))
                 }
                 if (shouldRefreshModLibrary) {
                     refreshModLibrary(showLoading = false)
@@ -2080,6 +2080,55 @@ class WorkshopViewModel(
                 obj.optJSONObject("data")?.optString("name")?.takeIf { it.isNotBlank() }
             }
         }
+
+    private fun buildDownloadedGames(s: DownloadCenterUiState): List<DownloadedGameUi> =
+        s.tasks.filter { it.depotId != null && it.status == DownloadCenterTaskStatus.Success }
+            .groupBy { it.appId }
+            .map { (appId, list) ->
+                DownloadedGameUi(
+                    appId = appId,
+                    title = list.firstOrNull()?.gameTitle?.ifBlank { "#$appId" } ?: "#$appId",
+                    depotCount = list.mapNotNull { it.depotId }.distinct().size,
+                )
+            }
+
+    fun closeGameDlcDialog() {
+        _uiState.update { it.copy(gameDlcDialog = null) }
+    }
+
+    fun openDownloadedGameDlc(appId: UInt, gameTitle: String) {
+        _uiState.update { it.copy(gameDlcDialog = GameDlcDialogUiState(gameTitle = gameTitle, loading = true)) }
+        viewModelScope.launch {
+            runCatching {
+                val client = okhttp3.OkHttpClient.Builder()
+                    .applyDefaultHttpTimeouts().applySteamHttpCompatibility().dns(SteamDohDns()).applyAppNetworkLogging("appinfo").build()
+                val servers = top.apricityx.workshop.steam.protocol.SteamDirectoryClient(client).loadServers()
+                val binding = steamAuthRepository.currentDownloadBinding()
+                val accountSession = binding.accountId?.let { steamAuthRepository.accountSessionFor(it) }
+                top.apricityx.workshop.steam.protocol.OkHttpSteamCmSession(client).use { s ->
+                    if (accountSession != null) s.connectWithRefreshToken(servers, accountSession) else s.connectAnonymous(servers)
+                    val info = top.apricityx.workshop.steam.protocol.SteamAppInfoClient(s).load(appId)
+                    val names = buildMap<UInt, String> {
+                        info.dlcAppIds.forEach { id -> runCatching { fetchZhAppName(client, id) }.getOrNull()?.let { put(id, it) } }
+                    }
+                    info to names
+                }
+            }.onSuccess { (info, names) ->
+                val installed = _uiState.value.downloadCenterState.tasks
+                    .filter { it.depotId != null && it.status == DownloadCenterTaskStatus.Success }
+                    .mapNotNull { it.depotId }.toSet()
+                val items = buildList {
+                    add(GameDlcEntryUi(appId = null, name = "本体（Base Game）", installed = info.depots.any { it.dlcAppId == null && it.depotId in installed }))
+                    info.dlcAppIds.forEach { dlc ->
+                        add(GameDlcEntryUi(appId = dlc, name = names[dlc] ?: "DLC $dlc", installed = info.depots.any { it.dlcAppId == dlc && it.depotId in installed }))
+                    }
+                }
+                _uiState.update { it.copy(gameDlcDialog = it.gameDlcDialog?.copy(loading = false, items = items)) }
+            }.onFailure { e ->
+                _uiState.update { it.copy(gameDlcDialog = it.gameDlcDialog?.copy(loading = false, error = e.message)) }
+            }
+        }
+    }
 
     fun loadGameDepotInfo() {
         val gs = _uiState.value.gameWorkshopState ?: return

@@ -78,6 +78,8 @@ data class WorkshopScreenActions(
     val onDismissUsageNotice: () -> Unit,
     val onDismissSteamDirectAccessFallbackDialog: () -> Unit,
     val onRequestRemoveGame: (SteamGame) -> Unit,
+    val onOpenDownloadedGame: (UInt, String) -> Unit,
+    val onCloseGameDlcDialog: () -> Unit,
     val onConfirmRemoveGame: () -> Unit,
     val onDismissRemoveGame: () -> Unit,
     val onOpenModDetail: (DownloadedModGroup) -> Unit,

@@ -544,6 +544,10 @@ private fun WorkshopScreenScene(
                     onRetry = actions.onRetryLibraryLoad,
                     onOpenGame = actions.onOpenGameWorkshop,
                     onRemoveGame = actions.onRequestRemoveGame,
+                    downloadedGames = state.downloadedGames,
+                    onOpenDownloadedGame = actions.onOpenDownloadedGame,
+                    dlcDialog = state.gameDlcDialog,
+                    onCloseDlcDialog = actions.onCloseGameDlcDialog,
                     modifier = Modifier.fillMaxSize(),
                 )
 

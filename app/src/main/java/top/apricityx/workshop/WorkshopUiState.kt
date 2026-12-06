@@ -228,6 +228,8 @@ data class WorkshopUiState(
     val workshopItemDetailState: WorkshopItemDetailUiState? = null,
     val workshopItemDetailBackStack: List<WorkshopItemDetailUiState> = emptyList(),
     val downloadCenterState: DownloadCenterUiState = DownloadCenterUiState(),
+    val downloadedGames: List<DownloadedGameUi> = emptyList(),
+    val gameDlcDialog: GameDlcDialogUiState? = null,
     val selectedDownloadTaskId: String? = null,
     val settingsState: SettingsUiState = SettingsUiState(),
     val baiduTranslationApiKeyState: BaiduTranslationApiKeyUiState = BaiduTranslationApiKeyUiState(),
@@ -466,3 +468,12 @@ fun SteamLoginDialogUiState.canSwitchSteamLoginInputMode(): Boolean =
 
 const val BAIDU_TRANSLATION_SAMPLE_TEXT =
     "This mod adds a new relic and several balance changes for a smoother run."
+
+data class DownloadedGameUi(val appId: UInt, val title: String, val depotCount: Int)
+data class GameDlcEntryUi(val appId: UInt?, val name: String, val installed: Boolean)
+data class GameDlcDialogUiState(
+    val gameTitle: String,
+    val loading: Boolean = false,
+    val items: List<GameDlcEntryUi> = emptyList(),
+    val error: String? = null,
+)
