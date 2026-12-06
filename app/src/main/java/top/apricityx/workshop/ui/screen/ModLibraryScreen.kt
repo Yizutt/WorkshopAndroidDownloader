@@ -153,9 +153,14 @@ fun ModLibraryScreen(
     onUpdateAll: () -> Unit,
     onDeleteAll: () -> Unit,
     onDeleteSelectedMods: (Set<String>) -> Unit = {},
+    downloadedGames: List<top.apricityx.workshop.DownloadedGameUi> = emptyList(),
+    gameDlcDialog: top.apricityx.workshop.GameDlcDialogUiState? = null,
+    onOpenDownloadedGame: (UInt, String) -> Unit = { _, _ -> },
+    onCloseGameDlcDialog: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var showDeleteDialog by remember { mutableStateOf(false) }
+    var showGamesDialog by remember { mutableStateOf(false) }
     val updateResults = state.updateCheckState.results
     val visibleItems = remember(state.items, state.filterState, state.sortOption, updateResults) {
         sortModLibraryGroups(
@@ -215,6 +220,7 @@ fun ModLibraryScreen(
             onViewChangeNotes = onViewChangeNotes,
             onUpdateAll = onUpdateAll,
             onDeleteAll = { showDeleteDialog = true },
+            onOpenDownloadedGames = { showGamesDialog = true },
             modifier = modifier,
         )
 
@@ -235,6 +241,7 @@ fun ModLibraryScreen(
             onViewChangeNotes = onViewChangeNotes,
             onUpdateAll = onUpdateAll,
             onDeleteAll = { showDeleteDialog = true },
+            onOpenDownloadedGames = { showGamesDialog = true },
             modifier = modifier,
         )
     }
@@ -245,6 +252,14 @@ fun ModLibraryScreen(
                 onConfirm = { keys -> onDeleteSelectedMods(keys); showDeleteDialog = false },
         )
     }
+    if (showGamesDialog) {
+        DownloadedGamesDialog(
+            games = downloadedGames,
+            onDismiss = { showGamesDialog = false },
+            onOpenGame = { a, t -> onOpenDownloadedGame(a, t); showGamesDialog = false },
+        )
+    }
+    gameDlcDialog?.let { GameDlcListDialog(state = it, onClose = onCloseGameDlcDialog) }
 }
 
 @Composable
@@ -265,6 +280,7 @@ private fun ListModLibraryContent(
     onViewChangeNotes: (DownloadedModGroup) -> Unit,
     onUpdateAll: () -> Unit,
     onDeleteAll: () -> Unit,
+    onOpenDownloadedGames: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     LazyColumn(
@@ -284,6 +300,7 @@ private fun ListModLibraryContent(
             onClearFilters = onClearFilters,
             onUpdateAll = onUpdateAll,
             onDeleteAll = onDeleteAll,
+            onOpenDownloadedGames = onOpenDownloadedGames,
         )
 
         if (visibleItems.isEmpty()) {
@@ -334,6 +351,7 @@ private fun OverviewModLibraryGrid(
     onViewChangeNotes: (DownloadedModGroup) -> Unit,
     onUpdateAll: () -> Unit,
     onDeleteAll: () -> Unit,
+    onOpenDownloadedGames: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     LazyVerticalGrid(
@@ -355,6 +373,7 @@ private fun OverviewModLibraryGrid(
             onClearFilters = onClearFilters,
             onUpdateAll = onUpdateAll,
             onDeleteAll = onDeleteAll,
+            onOpenDownloadedGames = onOpenDownloadedGames,
         )
 
         if (visibleItems.isEmpty()) {
@@ -388,7 +407,14 @@ private fun LazyListScope.modLibraryHeaderItems(
     onClearFilters: () -> Unit,
     onUpdateAll: () -> Unit,
     onDeleteAll: () -> Unit,
+    onOpenDownloadedGames: () -> Unit,
 ) {
+    item {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            WorkshopOutlinedButton(onClick = onOpenDownloadedGames) { Text("游戏本体") }
+            WorkshopOutlinedButton(onClick = onOpenDownloadedGames) { Text("DLC") }
+        }
+    }
     item {
         ModLibrarySummaryCard(
             state = state,
@@ -401,6 +427,7 @@ private fun LazyListScope.modLibraryHeaderItems(
             onClearFilters = onClearFilters,
             onUpdateAll = onUpdateAll,
             onDeleteAll = onDeleteAll,
+            onOpenDownloadedGames = onOpenDownloadedGames,
         )
     }
 
@@ -448,7 +475,14 @@ private fun LazyGridScope.modLibraryHeaderItems(
     onClearFilters: () -> Unit,
     onUpdateAll: () -> Unit,
     onDeleteAll: () -> Unit,
+    onOpenDownloadedGames: () -> Unit,
 ) {
+    fullSpanItem {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            WorkshopOutlinedButton(onClick = onOpenDownloadedGames) { Text("游戏本体") }
+            WorkshopOutlinedButton(onClick = onOpenDownloadedGames) { Text("DLC") }
+        }
+    }
     fullSpanItem {
         ModLibrarySummaryCard(
             state = state,
@@ -461,6 +495,7 @@ private fun LazyGridScope.modLibraryHeaderItems(
             onClearFilters = onClearFilters,
             onUpdateAll = onUpdateAll,
             onDeleteAll = onDeleteAll,
+            onOpenDownloadedGames = onOpenDownloadedGames,
         )
     }
 
@@ -512,6 +547,7 @@ private fun ModLibrarySummaryCard(
     onCheckUpdates: () -> Unit,
     onUpdateAll: () -> Unit,
     onDeleteAll: () -> Unit,
+    onOpenDownloadedGames: () -> Unit = {},
     onToggleFilterPanel: () -> Unit,
     onSearchQueryChange: (String) -> Unit,
     onGameFilterSelected: (String?) -> Unit,
@@ -1425,5 +1461,36 @@ private fun ModDeleteSelectionDialog(
         },
         confirmButton = { TextButton(onClick = { onConfirm(selected) }) { Text("删除选中") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } },
+    )
+}
+
+@Composable
+private fun DownloadedGamesDialog(
+    games: List<top.apricityx.workshop.DownloadedGameUi>,
+    onDismiss: () -> Unit,
+    onOpenGame: (UInt, String) -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("已下载游戏 / DLC") },
+        text = {
+            if (games.isEmpty()) {
+                Text("还没有已下载的游戏。")
+            } else {
+                LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(max = 420.dp)) {
+                    items(games, key = { "dg-" + it.appId.toString() }) { g ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth().clickable { onOpenGame(g.appId, g.title) }.padding(vertical = 8.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(g.title, style = MaterialTheme.typography.bodyLarge)
+                            Text("${g.depotCount} depot ›", style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("关闭") } },
     )
 }

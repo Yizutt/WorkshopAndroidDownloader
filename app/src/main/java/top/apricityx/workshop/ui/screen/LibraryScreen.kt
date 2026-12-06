@@ -168,7 +168,7 @@ private fun DownloadedGameRow(game: top.apricityx.workshop.DownloadedGameUi, onC
 }
 
 @Composable
-private fun GameDlcListDialog(state: top.apricityx.workshop.GameDlcDialogUiState, onClose: () -> Unit) {
+internal fun GameDlcListDialog(state: top.apricityx.workshop.GameDlcDialogUiState, onClose: () -> Unit) {
     AlertDialog(
         onDismissRequest = onClose,
         title = { Text("${state.gameTitle} · DLC") },

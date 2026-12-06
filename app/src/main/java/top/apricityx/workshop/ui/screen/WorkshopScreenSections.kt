@@ -567,6 +567,10 @@ private fun WorkshopScreenScene(
                     onUpdateAll = actions.onUpdateAllMods,
                     onDeleteAll = actions.onDeleteAllMods,
                     onDeleteSelectedMods = actions.onDeleteSelectedMods,
+                    downloadedGames = state.downloadedGames,
+                    gameDlcDialog = state.gameDlcDialog,
+                    onOpenDownloadedGame = actions.onOpenDownloadedGame,
+                    onCloseGameDlcDialog = actions.onCloseGameDlcDialog,
                     modifier = Modifier.fillMaxSize(),
                 )
 
