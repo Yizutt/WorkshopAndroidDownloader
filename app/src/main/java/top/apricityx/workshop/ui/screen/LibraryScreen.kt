@@ -96,6 +96,17 @@ fun LibraryScreen(
                 }
             }
 
+            item {
+                ScreenSummaryCard(
+                    title = "游戏库",
+                    subtitle = "管理已添加与已下载的游戏。",
+                    metrics = listOf(
+                        "已添加 ${games.size} 个游戏",
+                        "已下载 ${downloadedGames.size} 个游戏",
+                    ),
+                )
+            }
+
             if (downloadedGames.isNotEmpty()) {
                 item {
                     SectionHeading(
