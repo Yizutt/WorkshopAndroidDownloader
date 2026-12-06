@@ -145,7 +145,15 @@ data class GameWorkshopUiState(
     val retryLoadMoreOnError: Boolean = false,
     val isMoreActionsExpanded: Boolean = false,
     val showDirectDownloadDialog: Boolean = false,
+    val showAgentDialog: Boolean = false,
+    val agentQuery: String = "",
+    val agentRunning: Boolean = false,
+    val agentPicks: List<AgentPick> = emptyList(),
+    val agentMessage: String? = null,
+    val agentRecommendation: String = "",
 )
+
+data class AgentPick(val publishedFileId: ULong, val title: String, val reason: String, val descriptionSnippet: String = "")
 
 data class WorkshopItemDetailUiState(
     val item: WorkshopBrowseItem,

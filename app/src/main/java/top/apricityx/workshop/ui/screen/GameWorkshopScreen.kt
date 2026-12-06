@@ -81,6 +81,11 @@ fun GameWorkshopScreen(
     onOpenItemDetail: (WorkshopBrowseItem) -> Unit,
     onDownloadSingleItem: (WorkshopBrowseItem) -> Unit,
     onDismissDirectDownloadDialog: () -> Unit,
+    onOpenAgentDialog: () -> Unit,
+    onAgentQueryChange: (String) -> Unit,
+    onRunAgent: () -> Unit,
+    onAgentDownloadPick: (ULong) -> Unit,
+    onDismissAgentDialog: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val listState = rememberSaveable(
@@ -129,6 +134,13 @@ fun GameWorkshopScreen(
         contentPadding = workshopListContentPadding(topExtra = 20.dp, bottomExtra = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
+        item {
+            if (state.showAgentDialog) {
+                WorkshopAgentPanel(state = state, onQueryChange = onAgentQueryChange, onRun = onRunAgent, onDownloadPick = onAgentDownloadPick, onDismiss = onDismissAgentDialog)
+            } else {
+                top.apricityx.workshop.ui.component.WorkshopOutlinedButton(onClick = onOpenAgentDialog) { androidx.compose.material3.Text("Agent 智能筛选") }
+            }
+        }
         item {
             ScreenSummaryCard(
                 title = state.game.name,

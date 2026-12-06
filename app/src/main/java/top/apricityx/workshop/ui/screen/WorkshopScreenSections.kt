@@ -588,6 +588,11 @@ private fun WorkshopScreenScene(
                         onOpenItemDetail = actions.onOpenWorkshopItemDetail,
                         onDownloadSingleItem = actions.onDownloadSingleItem,
                         onDismissDirectDownloadDialog = actions.onDismissGameWorkshopDirectDownloadDialog,
+                        onOpenAgentDialog = actions.onOpenAgentDialog,
+                        onAgentQueryChange = actions.onUpdateAgentQuery,
+                        onRunAgent = actions.onRunAgentRanking,
+                        onAgentDownloadPick = actions.onAgentDownloadPick,
+                        onDismissAgentDialog = actions.onDismissAgentDialog,
                         modifier = Modifier.fillMaxSize(),
                     )
                 }

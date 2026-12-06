@@ -1990,6 +1990,40 @@ class WorkshopViewModel(
         return null
     }
 
+    fun openAgentDialog() { _uiState.update { it.copy(gameWorkshopState = it.gameWorkshopState?.copy(showAgentDialog = true, agentMessage = null, agentRecommendation = "")) } }
+    fun dismissAgentDialog() { _uiState.update { it.copy(gameWorkshopState = it.gameWorkshopState?.copy(showAgentDialog = false, agentRunning = false)) } }
+    fun updateAgentQuery(value: String) { _uiState.update { it.copy(gameWorkshopState = it.gameWorkshopState?.copy(agentQuery = value, agentMessage = null)) } }
+    fun downloadAgentPick(publishedFileId: ULong) {
+        val gs = _uiState.value.gameWorkshopState ?: return
+        val item = gs.items.firstOrNull { it.publishedFileId == publishedFileId } ?: return
+        downloadSingleItem(item)
+        _uiState.update { it.copy(gameWorkshopState = it.gameWorkshopState?.copy(agentMessage = "已加入下载：${item.title}", showAgentDialog = false)) }
+    }
+    fun runAgentRanking() {
+        val gs = _uiState.value.gameWorkshopState ?: return
+        if (gs.agentRunning) return
+        if (gs.items.isEmpty()) { _uiState.update { it.copy(gameWorkshopState = it.gameWorkshopState?.copy(agentMessage = "先加载工坊列表再筛选。")) }; return }
+        val credentials = baiduTranslationCredentialsRepository.getCredentials()
+        if (!credentials.isConfigured()) { _uiState.update { it.copy(gameWorkshopState = it.gameWorkshopState?.copy(agentMessage = "请先在设置里配置大模型 API（Agent 复用该配置）。")) }; return }
+        val agent = WorkshopAgentClient(credentials)
+        val candidates = gs.items.map { Triple(it.publishedFileId, it.title, it.descriptionSnippet) }
+        val query = gs.agentQuery
+        _uiState.update { it.copy(gameWorkshopState = it.gameWorkshopState?.copy(agentRunning = true, agentMessage = null, agentPicks = emptyList(), agentRecommendation = "")) }
+        viewModelScope.launch {
+            runCatching { agent.rank(query, candidates) }.onSuccess { result ->
+                val picks = result.picks.mapNotNull { p -> gs.items.firstOrNull { it.publishedFileId == p.publishedFileId }?.let { AgentPick(it.publishedFileId, it.title, p.reason, it.descriptionSnippet) } }
+                if (picks.size == 1) {
+                    downloadSingleItem(gs.items.first { it.publishedFileId == picks.first().publishedFileId })
+                    _uiState.update { s -> s.copy(gameWorkshopState = s.gameWorkshopState?.copy(agentRunning = false, showAgentDialog = false, agentPicks = picks, agentMessage = "已自动下载唯一精确匹配：${picks.first().title}")) }
+                } else if (picks.isEmpty()) {
+                    _uiState.update { s -> s.copy(gameWorkshopState = s.gameWorkshopState?.copy(agentRunning = false, agentPicks = emptyList(), agentMessage = "没有匹配的模组。", agentRecommendation = result.recommendation)) }
+                } else {
+                    _uiState.update { s -> s.copy(gameWorkshopState = s.gameWorkshopState?.copy(agentRunning = false, agentPicks = picks, agentRecommendation = result.recommendation, agentMessage = "为你筛选出 ${picks.size} 个候选，选择下载：")) }
+                }
+            }.onFailure { e -> _uiState.update { s -> s.copy(gameWorkshopState = s.gameWorkshopState?.copy(agentRunning = false, agentMessage = e.message ?: "Agent 筛选失败")) } }
+        }
+    }
+
     fun updateWorkshopSearchQuery(value: String) {
         _uiState.update { state ->
             state.copy(
