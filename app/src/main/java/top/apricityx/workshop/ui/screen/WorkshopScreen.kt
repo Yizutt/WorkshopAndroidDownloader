@@ -101,6 +101,7 @@ data class WorkshopScreenActions(
     val onUpdateAgentQuery: (String) -> Unit,
     val onRunAgentRanking: () -> Unit,
     val onAgentDownloadPick: (ULong) -> Unit,
+    val onAgentOpenPick: (ULong) -> Unit,
     val onBatchDownloadCurrentWorkshop: () -> Unit,
     val onOpenDepotDialog: () -> Unit,
     val onDismissDepotDialog: () -> Unit,

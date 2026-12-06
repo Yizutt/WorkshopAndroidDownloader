@@ -85,6 +85,7 @@ fun GameWorkshopScreen(
     onAgentQueryChange: (String) -> Unit,
     onRunAgent: () -> Unit,
     onAgentDownloadPick: (ULong) -> Unit,
+    onAgentOpenPick: (ULong) -> Unit,
     onDismissAgentDialog: () -> Unit,
     onBatchDownloadCurrent: () -> Unit,
     onOpenDepotDialog: () -> Unit,
@@ -141,7 +142,7 @@ fun GameWorkshopScreen(
     ) {
         item {
             if (state.showAgentDialog) {
-                WorkshopAgentPanel(state = state, onQueryChange = onAgentQueryChange, onRun = onRunAgent, onDownloadPick = onAgentDownloadPick, onDismiss = onDismissAgentDialog)
+                WorkshopAgentPanel(state = state, onQueryChange = onAgentQueryChange, onRun = onRunAgent, onOpenPick = onAgentOpenPick, onDismiss = onDismissAgentDialog)
             } else {
                 top.apricityx.workshop.ui.component.WorkshopOutlinedButton(onClick = onOpenAgentDialog) { androidx.compose.material3.Text("Agent 智能筛选") }
             }

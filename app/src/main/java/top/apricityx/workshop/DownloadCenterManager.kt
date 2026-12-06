@@ -94,8 +94,14 @@ class DownloadCenterManager private constructor(
             )
         }
 
+        fun dedupKey(t: DownloadCenterTaskUiState) = "${t.appId}-${t.publishedFileId}-${t.depotId}-${t.manifestId}"
+        val incomingKeys = newTasks.map(::dedupKey).toSet()
         mutateState { state ->
-            state.copy(tasks = newTasks + state.tasks)
+            val retained = state.tasks.filterNot { e ->
+                dedupKey(e) in incomingKeys &&
+                    (e.status == DownloadCenterTaskStatus.Success || e.status == DownloadCenterTaskStatus.Failed)
+            }
+            state.copy(tasks = newTasks + retained)
         }
 
         DownloadForegroundService.start(application)

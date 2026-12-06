@@ -1447,9 +1447,9 @@ class WorkshopViewModel(
         viewModelScope.launch {
             var deleted = 0
             groups.forEach { group ->
-                group.versions.filterNot { it.isTrackingOnly }.forEach { entry ->
-                    runCatching { modLibraryRepository.deleteMod(entry) }.onSuccess { downloadCenterManager.clearExportedFilesForMod(entry); deleted++ }
-                }
+                val hadDownloaded = group.versions.any { !it.isTrackingOnly }
+                runCatching { modLibraryRepository.deleteModCompletely(group.appId, group.publishedFileId) }
+                    .onSuccess { if (hadDownloaded) deleted++ }
             }
             refreshModLibrary(showLoading = false)
             _toastMessages.emit("已删除 $deleted 个本地模组。")
@@ -2040,13 +2040,10 @@ class WorkshopViewModel(
         viewModelScope.launch {
             runCatching { agent.rank(query, candidates) }.onSuccess { result ->
                 val picks = result.picks.mapNotNull { p -> gs.items.firstOrNull { it.publishedFileId == p.publishedFileId }?.let { AgentPick(it.publishedFileId, it.title, p.reason, it.descriptionSnippet) } }
-                if (picks.size == 1) {
-                    downloadSingleItem(gs.items.first { it.publishedFileId == picks.first().publishedFileId })
-                    _uiState.update { s -> s.copy(gameWorkshopState = s.gameWorkshopState?.copy(agentRunning = false, showAgentDialog = false, agentPicks = picks, agentMessage = "已自动下载唯一精确匹配：${picks.first().title}")) }
-                } else if (picks.isEmpty()) {
+                if (picks.isEmpty()) {
                     _uiState.update { s -> s.copy(gameWorkshopState = s.gameWorkshopState?.copy(agentRunning = false, agentPicks = emptyList(), agentMessage = "没有匹配的模组。", agentRecommendation = result.recommendation)) }
                 } else {
-                    _uiState.update { s -> s.copy(gameWorkshopState = s.gameWorkshopState?.copy(agentRunning = false, agentPicks = picks, agentRecommendation = result.recommendation, agentMessage = "为你筛选出 ${picks.size} 个候选，选择下载：")) }
+                    _uiState.update { s -> s.copy(gameWorkshopState = s.gameWorkshopState?.copy(agentRunning = false, agentPicks = picks, agentRecommendation = result.recommendation, agentMessage = "为你筛选出 ${picks.size} 个候选（按相关度），点击查看详情：")) }
                 }
             }.onFailure { e -> _uiState.update { s -> s.copy(gameWorkshopState = s.gameWorkshopState?.copy(agentRunning = false, agentMessage = e.message ?: "Agent 筛选失败")) } }
         }
@@ -2080,6 +2077,12 @@ class WorkshopViewModel(
     }
 
     fun updateDepotOsFilter(value: String) { _uiState.update { it.copy(gameWorkshopState = it.gameWorkshopState?.copy(depotOsFilter = value)) } }
+
+    fun openAgentPick(publishedFileId: ULong) {
+        val gs = _uiState.value.gameWorkshopState ?: return
+        val item = gs.items.firstOrNull { it.publishedFileId == publishedFileId } ?: return
+        openWorkshopItemDetail(item)
+    }
 
     fun updateWorkshopSearchQuery(value: String) {
         _uiState.update { state ->

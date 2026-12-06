@@ -63,7 +63,7 @@ class WorkshopAgentClient(
             val o = el as? JsonObject ?: return@mapNotNull null
             val id = o["id"]?.jsonPrimitive?.contentOrNull?.trim()?.toULongOrNull() ?: return@mapNotNull null
             AgentRankedCandidate(id, o["reason"]?.jsonPrimitive?.contentOrNull.orEmpty().trim())
-        } ?: emptyList()).take(10)
+        } ?: emptyList()).take(30)
         return AgentRankResult(picks, obj["recommendation"]?.jsonPrimitive?.contentOrNull.orEmpty().trim())
     }
     companion object { private val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType() }

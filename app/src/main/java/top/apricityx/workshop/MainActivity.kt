@@ -418,6 +418,7 @@ class MainActivity : ComponentActivity() {
             onUpdateAgentQuery = workshopViewModel::updateAgentQuery,
             onRunAgentRanking = workshopViewModel::runAgentRanking,
             onAgentDownloadPick = workshopViewModel::downloadAgentPick,
+            onAgentOpenPick = workshopViewModel::openAgentPick,
             onBatchDownloadCurrentWorkshop = workshopViewModel::downloadAllCurrentWorkshopItems,
             onOpenDepotDialog = workshopViewModel::openDepotDialog,
             onDismissDepotDialog = workshopViewModel::dismissDepotDialog,

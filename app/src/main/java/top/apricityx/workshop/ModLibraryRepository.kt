@@ -212,6 +212,28 @@ class ModLibraryRepository(
         )
     }
 
+    /** 彻底删除某模组（所有版本+文件），不再保留 tracking 残留条目。 */
+    suspend fun deleteModCompletely(appId: UInt, publishedFileId: ULong): List<DownloadedModEntry> = withContext(Dispatchers.IO) {
+        store.withFileLock {
+            val currentEntries = store.loadEntries()
+            val targets = currentEntries.filter { it.appId == appId && it.publishedFileId == publishedFileId }
+            targets.filterNot { it.isTrackingOnly }.forEach { localDataSource.deleteModFiles(it) }
+            val remaining = currentEntries.filterNot { it.appId == appId && it.publishedFileId == publishedFileId }
+            val synced = mergeIndexedAndLocalMods(
+                indexedEntries = remaining,
+                localMods = localDataSource.listLocalMods(remaining),
+                nowMillis = nowMillis,
+            )
+            targets.forEach { entry ->
+                if (shouldDeletePreviewAfterRemovingEntry(entry, synced)) {
+                    previewImageCache.deleteCachedPreview(entry.previewImagePath)
+                }
+            }
+            store.saveEntries(synced)
+            synced
+        }
+    }
+
     suspend fun deleteMod(entry: DownloadedModEntry): List<DownloadedModEntry> = withContext(Dispatchers.IO) {
         store.withFileLock {
             val currentEntries = store.loadEntries()

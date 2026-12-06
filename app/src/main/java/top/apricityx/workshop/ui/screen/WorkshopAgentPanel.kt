@@ -1,9 +1,11 @@
 package top.apricityx.workshop.ui.screen
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,7 +24,7 @@ fun WorkshopAgentPanel(
     state: GameWorkshopUiState,
     onQueryChange: (String) -> Unit,
     onRun: () -> Unit,
-    onDownloadPick: (ULong) -> Unit,
+    onOpenPick: (ULong) -> Unit,
     onDismiss: () -> Unit,
 ) {
     WorkshopPanelCard {
@@ -31,7 +33,7 @@ fun WorkshopAgentPanel(
                 Text("Agent 智能筛选", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                 WorkshopOutlinedButton(onClick = onDismiss) { Text("关闭") }
             }
-            Text("描述你的需求，Agent 会从当前工坊列表挑出最相关的 2–10 个。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("描述你的需求，Agent 会从当前工坊列表挑出最相关的（最多30个，按相关度排序）。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             WorkshopOutlinedTextField(
                 value = state.agentQuery,
                 onValueChange = onQueryChange,
@@ -47,12 +49,16 @@ fun WorkshopAgentPanel(
                 Text("推荐：" + state.agentRecommendation, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             state.agentPicks.forEach { pick ->
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(pick.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        if (pick.reason.isNotBlank()) Text(pick.reason, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onOpenPick(pick.publishedFileId) }
+                        .padding(vertical = 6.dp),
+                ) {
+                    Text(pick.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (pick.reason.isNotBlank()) {
+                        Text(pick.reason, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    WorkshopOutlinedButton(onClick = { onDownloadPick(pick.publishedFileId) }) { Text("下载") }
                 }
             }
         }
