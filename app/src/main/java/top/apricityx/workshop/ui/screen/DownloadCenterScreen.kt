@@ -2,6 +2,12 @@ package top.apricityx.workshop.ui.screen
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import top.apricityx.workshop.ui.component.WorkshopOutlinedButton
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -50,6 +56,9 @@ fun DownloadCenterScreen(
     onRemoveTask: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    var showGameDlc by remember { mutableStateOf(false) }
+    val activeList = state.activeTasks.filter { (it.depotId != null) == showGameDlc }
+    val historyList = state.historyTasks.filter { (it.depotId != null) == showGameDlc }
     LazyColumn(
         modifier = modifier,
         contentPadding = workshopListContentPadding(topExtra = 20.dp, bottomExtra = 16.dp),
@@ -68,6 +77,17 @@ fun DownloadCenterScreen(
             )
         }
 
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                WorkshopOutlinedButton(onClick = { showGameDlc = false }) {
+                    Text(if (!showGameDlc) "• 模组" else "模组")
+                }
+                WorkshopOutlinedButton(onClick = { showGameDlc = true }) {
+                    Text(if (showGameDlc) "• 游戏 / DLC" else "游戏 / DLC")
+                }
+            }
+        }
+
         if (state.tasks.isEmpty()) {
             item {
                 WorkshopCenteredState(
@@ -76,7 +96,7 @@ fun DownloadCenterScreen(
                 )
             }
         } else {
-            if (state.activeTasks.isNotEmpty()) {
+            if (activeList.isNotEmpty()) {
                 item {
                     SectionHeading(
                         title = "正在进行",
@@ -84,7 +104,7 @@ fun DownloadCenterScreen(
                     )
                 }
 
-                items(state.activeTasks, key = { "active-${it.id}" }) { task ->
+                items(activeList, key = { "active-${it.id}" }) { task ->
                     DownloadTaskCard(
                         task = task,
                         onOpenTask = { onOpenTask(task.id) },
@@ -93,7 +113,7 @@ fun DownloadCenterScreen(
                 }
             }
 
-            if (state.historyTasks.isNotEmpty()) {
+            if (historyList.isNotEmpty()) {
                 item {
                     SectionHeading(
                         title = "历史记录",
@@ -101,7 +121,7 @@ fun DownloadCenterScreen(
                     )
                 }
 
-                items(state.historyTasks, key = { "history-${it.id}" }) { task ->
+                items(historyList, key = { "history-${it.id}" }) { task ->
                     DownloadTaskCard(
                         task = task,
                         onOpenTask = { onOpenTask(task.id) },
