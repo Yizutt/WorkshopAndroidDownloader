@@ -2074,7 +2074,17 @@ class WorkshopViewModel(
                         s.connectAnonymous(servers)
                         android.util.Log.i("WorkshopPICS", "PICS using anonymous session")
                     }
-                    top.apricityx.workshop.steam.protocol.SteamAppInfoClient(s).load(appId)
+                    runCatching { top.apricityx.workshop.steam.protocol.SteamAppInfoClient(s).load(appId) }
+                        .onFailure {
+                            val probe = runCatching { top.apricityx.workshop.steam.protocol.SteamAppInfoClient(s).load(480u) }
+                            android.util.Log.i(
+                                "WorkshopPICS",
+                                "SELFTEST app480 depots=" + (probe.getOrNull()?.depots?.size ?: -1) +
+                                    " build=" + (probe.getOrNull()?.buildId ?: "-") +
+                                    " err=" + probe.exceptionOrNull()?.message,
+                            )
+                        }
+                        .getOrThrow()
                 }
             }.onSuccess { info ->
                 _uiState.update { it.copy(gameWorkshopState = it.gameWorkshopState?.copy(depotLoading = false, depotInfo = info, depotMessage = "depot=${info.depots.size} dlc=${info.dlcAppIds.size}")) }
