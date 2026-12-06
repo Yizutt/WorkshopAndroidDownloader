@@ -55,12 +55,94 @@ object SteamKeyValues {
     private fun readInt64(s: ByteArrayInputStream): Long { var v = 0L; for (i in 0 until 8) { val b = s.read(); if (b < 0) throw EOFException(); v = v or (b.toLong() shl (8 * i)) }; return v }
 }
 
+
+object SteamKeyValuesText {
+    fun parseRoot(bytes: ByteArray): SteamKv.Section {
+        var text = String(bytes, Charsets.UTF_8)
+        if (text.startsWith("\uFEFF")) text = text.substring(1)
+        val i = intArrayOf(0)
+        val nodes = readDict(text, i)
+        val sec = nodes.firstOrNull { it.second is SteamKv.Section }?.second as? SteamKv.Section
+        return sec ?: SteamKv.Section("root", nodes)
+    }
+
+    private fun readDict(text: String, i: IntArray): List<Pair<String, SteamKv>> {
+        val out = ArrayList<Pair<String, SteamKv>>()
+        while (true) {
+            skipWs(text, i)
+            if (i[0] >= text.length) break
+            val c = text[i[0]]
+            if (c == '}') { i[0]++; break }
+            if (c == '[') { skipUntil(text, i, ']'); continue }
+            val key = readToken(text, i) ?: break
+            skipWs(text, i)
+            if (i[0] >= text.length) { out += key to SteamKv.Str(key, ""); break }
+            if (text[i[0]] == '{') {
+                i[0]++
+                out += key to SteamKv.Section(key, readDict(text, i))
+            } else {
+                out += key to SteamKv.Str(key, readToken(text, i).orEmpty())
+            }
+        }
+        return out
+    }
+
+    private fun skipWs(text: String, i: IntArray) {
+        while (i[0] < text.length) {
+            val c = text[i[0]]
+            if (c.isWhitespace()) i[0]++
+            else if (c == '/' && i[0] + 1 < text.length && text[i[0] + 1] == '/') {
+                while (i[0] < text.length && text[i[0]] != '\n') i[0]++
+            } else break
+        }
+    }
+
+    private fun skipUntil(text: String, i: IntArray, end: Char) {
+        while (i[0] < text.length) { val c = text[i[0]++]; if (c == end) return }
+    }
+
+    private fun readToken(text: String, i: IntArray): String? {
+        if (i[0] >= text.length) return null
+        if (text[i[0]] == '"') {
+            i[0]++
+            val sb = StringBuilder()
+            while (i[0] < text.length) {
+                val c = text[i[0]++]
+                if (c == '\\' && i[0] < text.length) sb.append(text[i[0]++])
+                else if (c == '"') break
+                else sb.append(c)
+            }
+            return sb.toString()
+        }
+        val sb = StringBuilder()
+        while (i[0] < text.length) {
+            val c = text[i[0]]
+            if (c.isWhitespace() || c == '{' || c == '}' || c == '"') break
+            sb.append(c); i[0]++
+        }
+        return if (sb.isEmpty()) null else sb.toString()
+    }
+}
+
+fun looksLikeTextVdf(bytes: ByteArray): Boolean {
+    for (x in bytes) {
+        val c = x.toInt() and 0xff
+        if (c == 0x20 || c == 0x09 || c == 0x0a || c == 0x0d) continue
+        return c == 0x22 || c == 0x7b || c == 0x5b
+    }
+    return false
+}
+
 data class SteamDepotInfo(val depotId: UInt, val sizeBytes: Long, val osList: List<String>, val manifestId: ULong?, val dlcAppId: UInt?, val encrypted: Boolean)
 data class SteamAppInfo(val appId: UInt, val buildId: String, val name: String, val type: String, val dlcAppIds: List<UInt>, val depots: List<SteamDepotInfo>)
 
 object SteamAppInfoParser {
     fun parse(appId: UInt, buffer: ByteArray): SteamAppInfo {
-        val root = SteamKeyValues.parseRootOrWrap(buffer)
+        val root = if (looksLikeTextVdf(buffer)) {
+            SteamKeyValuesText.parseRoot(buffer)
+        } else {
+            SteamKeyValues.parseRootOrWrap(buffer)
+        }
         val appinfo = root.section("appinfo") ?: root
         val headHex = buffer.take(24).joinToString("") { (it.toInt() and 0xff).toString(16).padStart(2, '0') }
         val common = appinfo.section("common")
