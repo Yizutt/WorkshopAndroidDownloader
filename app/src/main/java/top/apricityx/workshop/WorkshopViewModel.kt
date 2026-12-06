@@ -2079,6 +2079,8 @@ class WorkshopViewModel(
         }
     }
 
+    fun updateDepotOsFilter(value: String) { _uiState.update { it.copy(gameWorkshopState = it.gameWorkshopState?.copy(depotOsFilter = value)) } }
+
     fun updateWorkshopSearchQuery(value: String) {
         _uiState.update { state ->
             state.copy(
@@ -2176,30 +2178,20 @@ class WorkshopViewModel(
             return
         }
         val appId = gs.game.appId
-        val gameName = gs.game.name.ifBlank { appId.toString() }.replace(Regex("[\\\\/:*?\"<>|]"), "_")
-        val title = "#$appId depot $depotId"
-        viewModelScope.launch {
-            _uiState.update { it.copy(gameWorkshopState = it.gameWorkshopState?.copy(depotMessage = "开始下载 depot $depotId …")) }
-            runCatching {
-                val client = okhttp3.OkHttpClient.Builder()
-                    .applyDefaultHttpTimeouts().applySteamHttpCompatibility().dns(SteamDohDns()).applyAppNetworkLogging("depot-download").build()
-                val engine = WorkshopDownloadEngine.createDefault(client = client)
-                val app = getApplication<android.app.Application>()
-                val base = app.getExternalFilesDir(android.os.Environment.DIRECTORY_DOWNLOADS) ?: app.filesDir
-                val outDir = java.io.File(java.io.File(base, "steam"), "$gameName/$depotId")
-                engine.downloadDepot(appId, depotId, manifestId, title, outDir).collect { ev ->
-                    when (ev) {
-                        is DownloadEvent.StateChanged -> _uiState.update { s -> s.copy(gameWorkshopState = s.gameWorkshopState?.copy(depotMessage = "depot $depotId：${ev.state}")) }
-                        is DownloadEvent.Failed -> _uiState.update { s -> s.copy(gameWorkshopState = s.gameWorkshopState?.copy(depotMessage = "depot $depotId 失败：${ev.message}")) }
-                        is DownloadEvent.Progress -> Unit
-                        else -> Unit
-                    }
-                }
-                _uiState.update { s -> s.copy(gameWorkshopState = s.gameWorkshopState?.copy(depotMessage = "depot $depotId 下载完成 → ${outDir.absolutePath}")) }
-            }.onFailure { e ->
-                _uiState.update { s -> s.copy(gameWorkshopState = s.gameWorkshopState?.copy(depotMessage = "depot $depotId 下载失败：${e.message}")) }
-            }
+        val gameName = gs.game.name.ifBlank { appId.toString() }
+        val count = downloadCenterManager.enqueueDepotDownload(
+            appId = appId,
+            gameTitle = gameName,
+            depotId = depotId,
+            manifestId = manifestId,
+            itemTitle = "depot $depotId",
+        )
+        _uiState.update {
+            it.copy(gameWorkshopState = it.gameWorkshopState?.copy(
+                depotMessage = if (count > 0) "depot $depotId 已加入下载中心" else "depot $depotId 入队失败",
+            ))
         }
+        viewModelScope.launch { _toastMessages.emit(if (count > 0) "已加入下载中心：depot $depotId" else "加入下载中心失败。") }
     }
 
     fun addWorkshopItemToModLibrary(item: WorkshopBrowseItem) {

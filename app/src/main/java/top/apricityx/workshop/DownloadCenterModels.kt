@@ -31,6 +31,8 @@ data class DownloadCenterTaskUiState(
     val publishedFileId: ULong,
     val gameTitle: String,
     val itemTitle: String,
+    val depotId: UInt? = null,
+    val manifestId: ULong? = null,
     val boundAccountId: String? = null,
     val boundAccountName: String = "匿名",
     val status: DownloadCenterTaskStatus = DownloadCenterTaskStatus.Queued,

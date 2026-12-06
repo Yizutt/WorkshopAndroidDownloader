@@ -422,6 +422,7 @@ class MainActivity : ComponentActivity() {
             onOpenDepotDialog = workshopViewModel::openDepotDialog,
             onDismissDepotDialog = workshopViewModel::dismissDepotDialog,
             onDownloadDepot = workshopViewModel::downloadDepot,
+            onUpdateDepotOsFilter = workshopViewModel::updateDepotOsFilter,
             onNavigateToSettings = workshopViewModel::navigateToSettings,
             onOpenSteamLoginDialog = workshopViewModel::openSteamLoginDialog,
             onDismissSteamLoginDialog = workshopViewModel::dismissSteamLoginDialog,

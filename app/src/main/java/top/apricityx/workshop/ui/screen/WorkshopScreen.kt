@@ -105,6 +105,7 @@ data class WorkshopScreenActions(
     val onOpenDepotDialog: () -> Unit,
     val onDismissDepotDialog: () -> Unit,
     val onDownloadDepot: (UInt, ULong) -> Unit,
+    val onUpdateDepotOsFilter: (String) -> Unit,
     val onNavigateToSettings: () -> Unit,
     val onOpenSteamLoginDialog: () -> Unit,
     val onDismissSteamLoginDialog: () -> Unit,

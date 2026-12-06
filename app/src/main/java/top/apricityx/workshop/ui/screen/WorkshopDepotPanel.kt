@@ -14,13 +14,14 @@ import top.apricityx.workshop.GameWorkshopUiState
 import top.apricityx.workshop.ui.component.WorkshopOutlinedButton
 import top.apricityx.workshop.ui.component.WorkshopPanelCard
 
-/** 游戏信息/Depot 面板：buildid/DLC/各 depot（大小/os/gid/dlc/加密），可逐 depot 下载。 */
+/** 游戏信息/Depot 面板：buildid/DLC/各 depot（大小/os/gid/dlc/加密），可按 OS 过滤、逐 depot 下载。 */
 @Composable
 fun WorkshopDepotPanel(
     state: GameWorkshopUiState,
     onReload: () -> Unit,
     onDismiss: () -> Unit,
     onDownload: (UInt, ULong) -> Unit,
+    onOsFilterChange: (String) -> Unit,
 ) {
     WorkshopPanelCard {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -35,8 +36,22 @@ fun WorkshopDepotPanel(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             state.depotMessage?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                OS_FILTERS.forEach { (key, label) ->
+                    WorkshopOutlinedButton(onClick = { onOsFilterChange(key) }) {
+                        Text(if (state.depotOsFilter == key) "• $label" else label)
+                    }
+                }
+            }
+
             WorkshopOutlinedButton(onClick = onReload) { Text(if (state.depotLoading) "加载中…" else "重新加载") }
-            info?.depots?.forEach { d ->
+
+            val filter = state.depotOsFilter
+            val visibleDepots = info?.depots?.filter { d ->
+                filter == "all" || d.osList.isEmpty() || d.osList.any { it.equals(filter, ignoreCase = true) }
+            }.orEmpty()
+            visibleDepots.forEach { d ->
                 val os = if (d.osList.isEmpty()) "all" else d.osList.joinToString("/")
                 val flag = if (d.encrypted) " · 加密" else ""
                 val dlc = d.dlcAppId?.let { " · DLC $it" }.orEmpty()
@@ -55,6 +70,13 @@ fun WorkshopDepotPanel(
         }
     }
 }
+
+private val OS_FILTERS = listOf(
+    "all" to "全部",
+    "windows" to "Windows",
+    "linux" to "Linux",
+    "macos" to "macOS",
+)
 
 private fun fmtSize(bytes: Long): String = when {
     bytes <= 0 -> "-"

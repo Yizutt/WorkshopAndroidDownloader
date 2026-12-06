@@ -79,6 +79,8 @@ class DownloadCenterManager private constructor(
                 publishedFileId = target.publishedFileId,
                 gameTitle = gameTitle,
                 itemTitle = target.itemTitle,
+                depotId = target.depotId,
+                manifestId = target.manifestId,
                 boundAccountId = target.boundAccountId,
                 boundAccountName = target.boundAccountName,
                 status = DownloadCenterTaskStatus.Queued,
@@ -302,7 +304,12 @@ class DownloadCenterManager private constructor(
             "Task started appId=${task.appId} publishedFileId=${task.publishedFileId} title=${task.itemTitle}",
         )
 
-        val outputDir = File(application.filesDir, "workshop/${task.appId}/${task.publishedFileId}")
+        val isDepotTask = task.depotId != null && task.manifestId != null
+        val outputDir = if (isDepotTask) {
+            File(application.filesDir, "steam/${task.appId}/${task.depotId}")
+        } else {
+            File(application.filesDir, "workshop/${task.appId}/${task.publishedFileId}")
+        }
         debugLogManager.append(task.id, "Staging directory: ${outputDir.absolutePath}")
         debugLogManager.append(
             task.id,
@@ -374,13 +381,18 @@ class DownloadCenterManager private constructor(
         )
 
         try {
-            engine.download(
-                WorkshopDownloadRequest(
-                    appId = task.appId,
-                    publishedFileId = task.publishedFileId,
-                    outputDir = outputDir,
-                ),
-            ).collect { event ->
+            val downloadFlow = if (isDepotTask) {
+                engine.downloadDepot(task.appId, task.depotId!!, task.manifestId!!, task.itemTitle, outputDir)
+            } else {
+                engine.download(
+                    WorkshopDownloadRequest(
+                        appId = task.appId,
+                        publishedFileId = task.publishedFileId,
+                        outputDir = outputDir,
+                    ),
+                )
+            }
+            downloadFlow.collect { event ->
                 when (event) {
                     is DownloadEvent.StateChanged -> {
                         debugLogManager.append(task.id, "State changed to ${event.state}")
@@ -429,6 +441,30 @@ class DownloadCenterManager private constructor(
                     }
 
                     is DownloadEvent.Completed -> {
+                        if (isDepotTask) {
+                            taskSucceeded = true
+                            clearProgressSample(task.id)
+                            val exported = event.files.map { f ->
+                                ExportedDownloadFile(
+                                    relativePath = f.relativePath,
+                                    sizeBytes = f.sizeBytes,
+                                    modifiedEpochMillis = f.modifiedEpochMillis,
+                                    contentUri = "",
+                                    userVisiblePath = outputDir.absolutePath + "/" + f.relativePath,
+                                )
+                            }
+                            updateTask(task.id) { current ->
+                                current.copy(
+                                    status = DownloadCenterTaskStatus.Success,
+                                    phase = DownloadState.Success,
+                                    files = exported,
+                                    progress = current.progress.complete(filesCount = event.files.size),
+                                    updatedAtMillis = System.currentTimeMillis(),
+                                )
+                            }
+                            appendTaskLog(task.id, "depot 下载完成 → ${outputDir.absolutePath}")
+                            return@collect
+                        }
                         debugLogManager.append(
                             task.id,
                             "Download completed with ${event.files.size} files; entering finalizer",
@@ -728,11 +764,38 @@ class DownloadCenterManager private constructor(
         )
     }
 
+    /** 把某个游戏 depot 加入下载中心队列（与工坊任务同一套进度/暂停/删除/前台服务）。 */
+    fun enqueueDepotDownload(
+        appId: UInt,
+        gameTitle: String,
+        depotId: UInt,
+        manifestId: ULong,
+        itemTitle: String,
+    ): Int {
+        val binding = steamAuthRepository.currentDownloadBinding()
+        return enqueueDownloads(
+            appId = appId,
+            gameTitle = gameTitle,
+            targets = listOf(
+                QueueTarget(
+                    publishedFileId = 0uL,
+                    itemTitle = itemTitle,
+                    boundAccountId = binding.accountId,
+                    boundAccountName = binding.accountName,
+                    depotId = depotId,
+                    manifestId = manifestId,
+                ),
+            ),
+        )
+    }
+
     data class QueueTarget(
         val publishedFileId: ULong,
         val itemTitle: String,
         val boundAccountId: String? = null,
         val boundAccountName: String = "匿名",
+        val depotId: UInt? = null,
+        val manifestId: ULong? = null,
     )
 
     companion object {

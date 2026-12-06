@@ -599,6 +599,7 @@ private fun WorkshopScreenScene(
                         onOpenDepotDialog = actions.onOpenDepotDialog,
                         onDismissDepotDialog = actions.onDismissDepotDialog,
                         onDownloadDepot = actions.onDownloadDepot,
+                        onDepotOsFilterChange = actions.onUpdateDepotOsFilter,
                         modifier = Modifier.fillMaxSize(),
                     )
                 }
