@@ -86,6 +86,7 @@ fun GameWorkshopScreen(
     onRunAgent: () -> Unit,
     onAgentDownloadPick: (ULong) -> Unit,
     onDismissAgentDialog: () -> Unit,
+    onBatchDownloadCurrent: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val listState = rememberSaveable(
@@ -139,6 +140,11 @@ fun GameWorkshopScreen(
                 WorkshopAgentPanel(state = state, onQueryChange = onAgentQueryChange, onRun = onRunAgent, onDownloadPick = onAgentDownloadPick, onDismiss = onDismissAgentDialog)
             } else {
                 top.apricityx.workshop.ui.component.WorkshopOutlinedButton(onClick = onOpenAgentDialog) { androidx.compose.material3.Text("Agent 智能筛选") }
+            }
+        }
+        item {
+            if (!state.showAgentDialog && state.items.isNotEmpty()) {
+                top.apricityx.workshop.ui.component.WorkshopOutlinedButton(onClick = onBatchDownloadCurrent) { androidx.compose.material3.Text("批量下载本页 ${state.items.size} 个") }
             }
         }
         item {

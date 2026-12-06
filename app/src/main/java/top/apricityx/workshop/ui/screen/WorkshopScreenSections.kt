@@ -560,6 +560,8 @@ private fun WorkshopScreenScene(
                     onOpenPrimaryFile = actions.onOpenModFile,
                     onSharePrimaryFile = actions.onShareModFile,
                     onViewChangeNotes = actions.onOpenModLibraryChangeNotes,
+                    onUpdateAll = actions.onUpdateAllMods,
+                    onDeleteAll = actions.onDeleteAllMods,
                     modifier = Modifier.fillMaxSize(),
                 )
 
@@ -593,6 +595,7 @@ private fun WorkshopScreenScene(
                         onRunAgent = actions.onRunAgentRanking,
                         onAgentDownloadPick = actions.onAgentDownloadPick,
                         onDismissAgentDialog = actions.onDismissAgentDialog,
+                        onBatchDownloadCurrent = actions.onBatchDownloadCurrentWorkshop,
                         modifier = Modifier.fillMaxSize(),
                     )
                 }

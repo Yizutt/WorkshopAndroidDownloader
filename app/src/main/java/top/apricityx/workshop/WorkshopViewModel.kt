@@ -1428,6 +1428,31 @@ class WorkshopViewModel(
         )
     }
 
+    fun updateAllAvailableMods() {
+        val state = _uiState.value
+        val results = state.modLibraryState.updateCheckState.results
+        val entries = state.modLibraryState.items
+            .filter { it.latestUpdateStatus(results) == ModUpdateCheckStatus.UpdateAvailable }
+            .mapNotNull { it.latestVersionOrNull() }
+        if (entries.isEmpty()) { viewModelScope.launch { _toastMessages.emit("没有可更新的模组。") }; return }
+        entries.forEach { updateMod(it) }
+    }
+
+    fun deleteAllDownloadedMods() {
+        val groups = _uiState.value.modLibraryState.items
+        if (groups.isEmpty()) return
+        viewModelScope.launch {
+            var deleted = 0
+            groups.forEach { group ->
+                group.versions.filterNot { it.isTrackingOnly }.forEach { entry ->
+                    runCatching { modLibraryRepository.deleteMod(entry) }.onSuccess { downloadCenterManager.clearExportedFilesForMod(entry); deleted++ }
+                }
+            }
+            refreshModLibrary(showLoading = false)
+            _toastMessages.emit("已删除 $deleted 个本地模组。")
+        }
+    }
+
     fun requestRenameMod(entry: DownloadedModGroup) {
         _uiState.update {
             it.copy(
@@ -2169,6 +2194,12 @@ class WorkshopViewModel(
                 refreshModLibrary(showLoading = false)
             }
         }
+    }
+
+    fun downloadAllCurrentWorkshopItems(): Boolean {
+        val gs = _uiState.value.gameWorkshopState ?: return false
+        if (gs.items.isEmpty()) return false
+        return downloadItems(gs.items)
     }
 
     fun downloadItems(items: List<WorkshopBrowseItem>): Boolean {

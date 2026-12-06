@@ -145,6 +145,8 @@ fun ModLibraryScreen(
     onOpenPrimaryFile: (ExportedDownloadFile) -> Unit,
     onSharePrimaryFile: (ExportedDownloadFile) -> Unit,
     onViewChangeNotes: (DownloadedModGroup) -> Unit,
+    onUpdateAll: () -> Unit,
+    onDeleteAll: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val updateResults = state.updateCheckState.results
@@ -204,6 +206,8 @@ fun ModLibraryScreen(
             onOpenPrimaryFile = onOpenPrimaryFile,
             onSharePrimaryFile = onSharePrimaryFile,
             onViewChangeNotes = onViewChangeNotes,
+            onUpdateAll = onUpdateAll,
+            onDeleteAll = onDeleteAll,
             modifier = modifier,
         )
 
@@ -222,6 +226,8 @@ fun ModLibraryScreen(
             onOpenPrimaryFile = onOpenPrimaryFile,
             onSharePrimaryFile = onSharePrimaryFile,
             onViewChangeNotes = onViewChangeNotes,
+            onUpdateAll = onUpdateAll,
+            onDeleteAll = onDeleteAll,
             modifier = modifier,
         )
     }
@@ -243,6 +249,8 @@ private fun ListModLibraryContent(
     onOpenPrimaryFile: (ExportedDownloadFile) -> Unit,
     onSharePrimaryFile: (ExportedDownloadFile) -> Unit,
     onViewChangeNotes: (DownloadedModGroup) -> Unit,
+    onUpdateAll: () -> Unit,
+    onDeleteAll: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     LazyColumn(
@@ -260,6 +268,8 @@ private fun ListModLibraryContent(
             onGameFilterSelected = onGameFilterSelected,
             onSortOptionSelected = onSortOptionSelected,
             onClearFilters = onClearFilters,
+            onUpdateAll = onUpdateAll,
+            onDeleteAll = onDeleteAll,
         )
 
         if (visibleItems.isEmpty()) {
@@ -308,6 +318,8 @@ private fun OverviewModLibraryGrid(
     onOpenPrimaryFile: (ExportedDownloadFile) -> Unit,
     onSharePrimaryFile: (ExportedDownloadFile) -> Unit,
     onViewChangeNotes: (DownloadedModGroup) -> Unit,
+    onUpdateAll: () -> Unit,
+    onDeleteAll: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     LazyVerticalGrid(
@@ -327,6 +339,8 @@ private fun OverviewModLibraryGrid(
             onGameFilterSelected = onGameFilterSelected,
             onSortOptionSelected = onSortOptionSelected,
             onClearFilters = onClearFilters,
+            onUpdateAll = onUpdateAll,
+            onDeleteAll = onDeleteAll,
         )
 
         if (visibleItems.isEmpty()) {
@@ -358,6 +372,8 @@ private fun LazyListScope.modLibraryHeaderItems(
     onGameFilterSelected: (String?) -> Unit,
     onSortOptionSelected: (ModLibrarySortOption) -> Unit,
     onClearFilters: () -> Unit,
+    onUpdateAll: () -> Unit,
+    onDeleteAll: () -> Unit,
 ) {
     item {
         ModLibrarySummaryCard(
@@ -369,6 +385,8 @@ private fun LazyListScope.modLibraryHeaderItems(
             onGameFilterSelected = onGameFilterSelected,
             onSortOptionSelected = onSortOptionSelected,
             onClearFilters = onClearFilters,
+            onUpdateAll = onUpdateAll,
+            onDeleteAll = onDeleteAll,
         )
     }
 
@@ -414,6 +432,8 @@ private fun LazyGridScope.modLibraryHeaderItems(
     onGameFilterSelected: (String?) -> Unit,
     onSortOptionSelected: (ModLibrarySortOption) -> Unit,
     onClearFilters: () -> Unit,
+    onUpdateAll: () -> Unit,
+    onDeleteAll: () -> Unit,
 ) {
     fullSpanItem {
         ModLibrarySummaryCard(
@@ -425,6 +445,8 @@ private fun LazyGridScope.modLibraryHeaderItems(
             onGameFilterSelected = onGameFilterSelected,
             onSortOptionSelected = onSortOptionSelected,
             onClearFilters = onClearFilters,
+            onUpdateAll = onUpdateAll,
+            onDeleteAll = onDeleteAll,
         )
     }
 
@@ -474,6 +496,8 @@ private fun ModLibrarySummaryCard(
     state: ModLibraryUiState,
     summaryData: ModLibrarySummaryData,
     onCheckUpdates: () -> Unit,
+    onUpdateAll: () -> Unit,
+    onDeleteAll: () -> Unit,
     onToggleFilterPanel: () -> Unit,
     onSearchQueryChange: (String) -> Unit,
     onGameFilterSelected: (String?) -> Unit,
@@ -503,6 +527,12 @@ private fun ModLibrarySummaryCard(
                 text = if (state.updateCheckState.isChecking) "正在检查更新" else "检查模组更新",
             )
         }
+
+        if (summaryData.totalUpdateAvailable > 0) {
+            WorkshopOutlinedButton(onClick = onUpdateAll, modifier = Modifier.fillMaxWidth()) { Text("全部更新（${summaryData.totalUpdateAvailable}）") }
+        }
+
+        WorkshopOutlinedButton(onClick = onDeleteAll, modifier = Modifier.fillMaxWidth()) { Text("批量删除（${summaryData.totalMods}）") }
 
         WorkshopPanelCard(
             modifier = Modifier.fillMaxWidth(),
