@@ -68,6 +68,7 @@ data class WorkshopScreenActions(
     val onCheckModLibraryUpdates: () -> Unit,
     val onUpdateAllMods: () -> Unit,
     val onDeleteAllMods: () -> Unit,
+    val onDeleteSelectedMods: (Set<String>) -> Unit,
     val onToggleModLibraryDisplayMode: () -> Unit,
     val onToggleModLibraryFilterPanel: () -> Unit,
     val onUpdateModLibrarySearchQuery: (String) -> Unit,

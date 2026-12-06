@@ -1,5 +1,10 @@
 package top.apricityx.workshop.ui.screen
 
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.TextButton
+
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -147,8 +152,10 @@ fun ModLibraryScreen(
     onViewChangeNotes: (DownloadedModGroup) -> Unit,
     onUpdateAll: () -> Unit,
     onDeleteAll: () -> Unit,
+    onDeleteSelectedMods: (Set<String>) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
+    var showDeleteDialog by remember { mutableStateOf(false) }
     val updateResults = state.updateCheckState.results
     val visibleItems = remember(state.items, state.filterState, state.sortOption, updateResults) {
         sortModLibraryGroups(
@@ -207,7 +214,7 @@ fun ModLibraryScreen(
             onSharePrimaryFile = onSharePrimaryFile,
             onViewChangeNotes = onViewChangeNotes,
             onUpdateAll = onUpdateAll,
-            onDeleteAll = onDeleteAll,
+            onDeleteAll = { showDeleteDialog = true },
             modifier = modifier,
         )
 
@@ -227,8 +234,15 @@ fun ModLibraryScreen(
             onSharePrimaryFile = onSharePrimaryFile,
             onViewChangeNotes = onViewChangeNotes,
             onUpdateAll = onUpdateAll,
-            onDeleteAll = onDeleteAll,
+            onDeleteAll = { showDeleteDialog = true },
             modifier = modifier,
+        )
+    }
+    if (showDeleteDialog) {
+            ModDeleteSelectionDialog(
+                items = state.items,
+                onDismiss = { showDeleteDialog = false },
+                onConfirm = { keys -> onDeleteSelectedMods(keys); showDeleteDialog = false },
         )
     }
 }
@@ -1371,3 +1385,45 @@ private fun filteredMetricText(
     } else {
         "$visibleCount/$totalCount"
     }
+
+@Composable
+private fun ModDeleteSelectionDialog(
+    items: List<DownloadedModGroup>,
+    onDismiss: () -> Unit,
+    onConfirm: (Set<String>) -> Unit,
+) {
+    var selected by remember(items) { mutableStateOf(items.map { it.modGroupKey() }.toSet()) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("选择要删除的模组（${selected.size}/${items.size}）") },
+        text = {
+            LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(max = 420.dp)) {
+                item {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth().clickable {
+                            selected = if (selected.size == items.size) emptySet() else items.map { it.modGroupKey() }.toSet()
+                        },
+                    ) {
+                        Checkbox(checked = selected.size == items.size, onCheckedChange = null)
+                        Text("全选")
+                    }
+                }
+                items(items, key = { it.modGroupKey() }) { g ->
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth().clickable {
+                            val k = g.modGroupKey()
+                            selected = if (k in selected) selected - k else selected + k
+                        },
+                    ) {
+                        Checkbox(checked = g.modGroupKey() in selected, onCheckedChange = null)
+                        Text(g.itemTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = { onConfirm(selected) }) { Text("删除选中") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } },
+    )
+}

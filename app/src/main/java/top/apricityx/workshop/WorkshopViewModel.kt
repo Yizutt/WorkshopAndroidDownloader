@@ -1441,6 +1441,21 @@ class WorkshopViewModel(
         entries.forEach { updateMod(it) }
     }
 
+    fun deleteModsSelected(keys: Set<String>) {
+        if (keys.isEmpty()) return
+        viewModelScope.launch {
+            var deleted = 0
+            _uiState.value.modLibraryState.items
+                .filter { it.modGroupKey() in keys }
+                .forEach { group ->
+                    runCatching { modLibraryRepository.deleteModCompletely(group.appId, group.publishedFileId) }
+                        .onSuccess { deleted++ }
+                }
+            refreshModLibrary(showLoading = false)
+            _toastMessages.emit("已删除 $deleted 个选中模组。")
+        }
+    }
+
     fun deleteAllDownloadedMods() {
         val groups = _uiState.value.modLibraryState.items
         if (groups.isEmpty()) return

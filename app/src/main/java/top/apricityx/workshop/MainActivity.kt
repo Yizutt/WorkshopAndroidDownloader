@@ -385,6 +385,7 @@ class MainActivity : ComponentActivity() {
             onCheckModLibraryUpdates = workshopViewModel::checkModLibraryUpdates,
             onUpdateAllMods = workshopViewModel::updateAllAvailableMods,
             onDeleteAllMods = workshopViewModel::deleteAllDownloadedMods,
+            onDeleteSelectedMods = workshopViewModel::deleteModsSelected,
             onToggleModLibraryDisplayMode = workshopViewModel::toggleModLibraryDisplayMode,
             onToggleModLibraryFilterPanel = workshopViewModel::toggleModLibraryFilterPanel,
             onUpdateModLibrarySearchQuery = workshopViewModel::updateModLibrarySearchQuery,

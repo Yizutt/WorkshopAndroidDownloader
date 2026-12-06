@@ -562,6 +562,7 @@ private fun WorkshopScreenScene(
                     onViewChangeNotes = actions.onOpenModLibraryChangeNotes,
                     onUpdateAll = actions.onUpdateAllMods,
                     onDeleteAll = actions.onDeleteAllMods,
+                    onDeleteSelectedMods = actions.onDeleteSelectedMods,
                     modifier = Modifier.fillMaxSize(),
                 )
 
