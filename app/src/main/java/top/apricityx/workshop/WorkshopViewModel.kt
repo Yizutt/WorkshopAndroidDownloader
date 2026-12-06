@@ -2081,16 +2081,21 @@ class WorkshopViewModel(
             }
         }
 
-    private fun buildDownloadedGames(s: DownloadCenterUiState): List<DownloadedGameUi> =
-        s.tasks.filter { it.depotId != null && it.status == DownloadCenterTaskStatus.Success }
-            .groupBy { it.appId }
-            .map { (appId, list) ->
-                DownloadedGameUi(
-                    appId = appId,
-                    title = list.firstOrNull()?.gameTitle?.ifBlank { "#$appId" } ?: "#$appId",
-                    depotCount = list.mapNotNull { it.depotId }.distinct().size,
-                )
-            }
+    private fun buildDownloadedGames(s: DownloadCenterUiState): List<DownloadedGameUi> {
+        val titles = s.tasks.filter { it.depotId != null }.associate { it.appId to it.gameTitle }
+        val root = File(getApplication<android.app.Application>().filesDir, "steam")
+        val fromDisk = root.listFiles()?.filter { it.isDirectory }?.mapNotNull { appDir ->
+            val appId = appDir.name.toUIntOrNull() ?: return@mapNotNull null
+            val depotCount = appDir.listFiles()?.count { it.isDirectory } ?: 0
+            if (depotCount == 0) return@mapNotNull null
+            DownloadedGameUi(
+                appId = appId,
+                title = titles[appId]?.ifBlank { null } ?: "#$appId",
+                depotCount = depotCount,
+            )
+        } ?: emptyList()
+        return fromDisk.sortedBy { it.appId.toLong() }
+    }
 
     fun closeGameDlcDialog() {
         _uiState.update { it.copy(gameDlcDialog = null) }

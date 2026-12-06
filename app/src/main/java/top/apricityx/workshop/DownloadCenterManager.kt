@@ -475,6 +475,24 @@ class DownloadCenterManager private constructor(
                             task.id,
                             "Download completed with ${event.files.size} files; entering finalizer",
                         )
+                        // 大文件写完即先标记完成（100% 不再停留在“下载中”），随后后台导出再更新文件。
+                        updateTask(task.id) { current ->
+                            current.copy(
+                                status = DownloadCenterTaskStatus.Success,
+                                phase = DownloadState.Success,
+                                progress = current.progress.complete(filesCount = event.files.size),
+                                files = event.files.map { f ->
+                                    ExportedDownloadFile(
+                                        relativePath = f.relativePath,
+                                        sizeBytes = f.sizeBytes,
+                                        modifiedEpochMillis = f.modifiedEpochMillis,
+                                        contentUri = "",
+                                        userVisiblePath = outputDir.absolutePath + "/" + f.relativePath,
+                                    )
+                                },
+                                updatedAtMillis = System.currentTimeMillis(),
+                            )
+                        }
                         runCatching {
                             taskFinalizer.finalizeSuccessfulDownload(
                                 task = task,
