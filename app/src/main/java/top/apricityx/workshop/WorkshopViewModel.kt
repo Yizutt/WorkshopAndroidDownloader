@@ -2064,8 +2064,16 @@ class WorkshopViewModel(
                 val client = okhttp3.OkHttpClient.Builder()
                     .applyDefaultHttpTimeouts().applySteamHttpCompatibility().dns(SteamDohDns()).applyAppNetworkLogging("appinfo").build()
                 val servers = top.apricityx.workshop.steam.protocol.SteamDirectoryClient(client).loadServers()
+                val binding = steamAuthRepository.currentDownloadBinding()
+                val accountSession = binding.accountId?.let { steamAuthRepository.accountSessionFor(it) }
                 top.apricityx.workshop.steam.protocol.OkHttpSteamCmSession(client, diagnosticLogger = { line -> workshopLogInfo("PICS $line"); android.util.Log.i("WorkshopPICS", line) }).use { s ->
-                    s.connectAnonymous(servers)
+                    if (accountSession != null) {
+                        s.connectWithRefreshToken(servers, accountSession)
+                        android.util.Log.i("WorkshopPICS", "PICS using account session id=${binding.accountId}")
+                    } else {
+                        s.connectAnonymous(servers)
+                        android.util.Log.i("WorkshopPICS", "PICS using anonymous session")
+                    }
                     top.apricityx.workshop.steam.protocol.SteamAppInfoClient(s).load(appId)
                 }
             }.onSuccess { info ->
