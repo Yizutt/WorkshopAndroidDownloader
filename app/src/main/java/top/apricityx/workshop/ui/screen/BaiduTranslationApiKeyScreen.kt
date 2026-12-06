@@ -38,6 +38,7 @@ fun BaiduTranslationApiKeyScreen(
     state: BaiduTranslationApiKeyUiState,
     onAppIdChange: (String) -> Unit,
     onApiKeyChange: (String) -> Unit,
+    onModelChange: (String) -> Unit,
     onSave: () -> Unit,
     onTestTranslation: () -> Unit,
     onOpenApiKeyGuide: () -> Unit,
@@ -52,12 +53,12 @@ fun BaiduTranslationApiKeyScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         WorkshopPanelCard {
-            Text("百度大模型文本翻译凭据", style = MaterialTheme.typography.titleLarge)
+            Text("大模型翻译（OpenAI 兼容 API）", style = MaterialTheme.typography.titleLarge)
             Text(
                 text = if (state.hasSavedCredentials) {
-                    "当前已经保存过完整凭据。修改后点保存会覆盖原值；清空后保存可移除本地配置。"
+                    "已保存。修改后点保存会覆盖原值；清空 API Key 后保存会移除本地配置。"
                 } else {
-                    "需要同时填写百度大模型文本翻译的 AppID 和 API Key。留空后保存会清除对应本地配置。"
+                    "填写你的 OpenAI 兼容接口：Base URL、API Key、模型名（如 gpt-4o-mini / deepseek-chat / qwen-plus）。"
                 },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -66,7 +67,7 @@ fun BaiduTranslationApiKeyScreen(
             WorkshopOutlinedTextField(
                 value = state.appIdInput,
                 onValueChange = onAppIdChange,
-                label = { Text("AppID") },
+                label = { Text("Base URL（如 https://api.openai.com/v1）") },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
@@ -78,6 +79,14 @@ fun BaiduTranslationApiKeyScreen(
                 label = { Text("API Key") },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                 visualTransformation = PasswordVisualTransformation(),
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+            )
+
+            WorkshopOutlinedTextField(
+                value = state.modelInput,
+                onValueChange = onModelChange,
+                label = { Text("模型名（如 gpt-4o-mini）") },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
             )
@@ -146,9 +155,6 @@ fun BaiduTranslationApiKeyScreen(
             )
         }
 
-        BaiduTranslationTutorialCard(
-            onOpenApiKeyGuide = onOpenApiKeyGuide,
-        )
     }
 }
 
@@ -163,7 +169,7 @@ private fun BaiduTranslationTutorialCard(
                 onClick = onOpenApiKeyGuide,
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text("打开百度翻译开放平台")
+                Text("接口配置说明")
             }
 
             baiduTutorialSteps.forEachIndexed { index, step ->
@@ -221,7 +227,7 @@ private data class BaiduTutorialStep(
 
 private val baiduTutorialSteps = listOf(
     BaiduTutorialStep(
-        text = "进入百度翻译开放平台。",
+        text = "进入 OpenAI 兼容接口文档。",
         note = "入口地址：`https://fanyi-api.baidu.com/product/13`",
     ),
     BaiduTutorialStep(

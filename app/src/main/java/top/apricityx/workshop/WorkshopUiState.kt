@@ -258,6 +258,7 @@ data class SettingsUiState(
 data class BaiduTranslationApiKeyUiState(
     val appIdInput: String = "",
     val apiKeyInput: String = "",
+    val modelInput: String = "gpt-4o-mini",
     val hasSavedCredentials: Boolean = false,
     val isTesting: Boolean = false,
     val sampleSourceText: String = BAIDU_TRANSLATION_SAMPLE_TEXT,

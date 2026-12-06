@@ -637,6 +637,7 @@ class WorkshopViewModel(
                 baiduTranslationApiKeyState = BaiduTranslationApiKeyUiState(
                     appIdInput = savedCredentials.appId,
                     apiKeyInput = savedCredentials.apiKey,
+                    modelInput = savedCredentials.model,
                     hasSavedCredentials = savedCredentials.isConfigured(),
                     testFailureReason = null,
                     message = null,
@@ -671,20 +672,26 @@ class WorkshopViewModel(
         }
     }
 
+    fun updateBaiduTranslationModelInput(value: String) {
+        _uiState.update { state ->
+            state.copy(baiduTranslationApiKeyState = state.baiduTranslationApiKeyState.copy(modelInput = value.trim(), testFailureReason = null, message = null))
+        }
+    }
+
     fun saveBaiduTranslationApiKey() {
         val currentState = _uiState.value.baiduTranslationApiKeyState
         val credentials = BaiduTranslationCredentials(
             appId = currentState.appIdInput,
             apiKey = currentState.apiKeyInput,
+            model = currentState.modelInput,
         )
         baiduTranslationCredentialsRepository.setCredentials(credentials)
         val savedCredentials = baiduTranslationCredentialsRepository.getCredentials()
         val hasSavedCredentials = savedCredentials.isConfigured()
         val statusMessage = when {
-            hasSavedCredentials -> "已保存百度大模型文本翻译的 AppID 和 API Key。"
-            savedCredentials.appId.isBlank() && savedCredentials.apiKey.isBlank() ->
-                "已清除百度大模型文本翻译的 AppID 和 API Key。"
-            else -> "已保存当前填写内容，但要同时提供 AppID 和 API Key 才能调用百度大模型文本翻译。"
+            hasSavedCredentials -> "已保存大模型翻译配置（Base URL / API Key / 模型）。"
+            savedCredentials.apiKey.isBlank() -> "已保存当前内容；填写 API Key 后才能调用大模型翻译。"
+            else -> "已保存当前填写内容。"
         }
         _uiState.update { state ->
             state.copy(
@@ -695,6 +702,7 @@ class WorkshopViewModel(
                 baiduTranslationApiKeyState = state.baiduTranslationApiKeyState.copy(
                     appIdInput = savedCredentials.appId,
                     apiKeyInput = savedCredentials.apiKey,
+                    modelInput = savedCredentials.model,
                     hasSavedCredentials = hasSavedCredentials,
                     testFailureReason = null,
                     message = statusMessage,
@@ -712,6 +720,7 @@ class WorkshopViewModel(
         val credentials = BaiduTranslationCredentials(
             appId = currentState.appIdInput.trim(),
             apiKey = currentState.apiKeyInput.trim(),
+            model = currentState.modelInput.trim(),
         )
         _uiState.update { state ->
             state.copy(
@@ -754,7 +763,7 @@ class WorkshopViewModel(
                             isTesting = false,
                             testResultText = translatedText,
                             testFailureReason = null,
-                            message = "百度大模型文本翻译测试成功。",
+                            message = "大模型翻译测试成功。",
                         ),
                     )
                 }
@@ -764,7 +773,7 @@ class WorkshopViewModel(
                         baiduTranslationApiKeyState = state.baiduTranslationApiKeyState.copy(
                             isTesting = false,
                             testResultText = null,
-                            testFailureReason = error.message ?: "百度大模型文本翻译测试失败，请稍后重试。",
+                            testFailureReason = error.message ?: "大模型翻译测试失败，请稍后重试。",
                             message = null,
                         ),
                     )
@@ -1967,19 +1976,10 @@ class WorkshopViewModel(
 
     private fun validateBaiduTranslationCredentials(
         credentials: BaiduTranslationCredentials,
-    ): String? =
-        when {
-            credentials.appId.isBlank() && credentials.apiKey.isBlank() ->
-                "未填写百度大模型文本翻译的 AppID 和 API Key。"
-
-            credentials.appId.isBlank() ->
-                "未填写百度大模型文本翻译的 AppID。"
-
-            credentials.apiKey.isBlank() ->
-                "未填写百度大模型文本翻译的 API Key。"
-
-            else -> null
-        }
+    ): String? = when {
+        credentials.apiKey.isBlank() -> "未填写大模型翻译的 API Key。"
+        else -> null
+    }
 
     private fun configuredBaiduCredentialsOrToast(): BaiduTranslationCredentials? {
         val credentials = baiduTranslationCredentialsRepository.getCredentials()

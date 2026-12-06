@@ -17,6 +17,7 @@ class BaiduTranslationCredentialsRepository(context: Context) {
         BaiduTranslationCredentials(
             appId = prefs.getString(KEY_APP_ID, null)?.trim().orEmpty(),
             apiKey = prefs.getString(KEY_API_KEY, null)?.trim().orEmpty(),
+            model = prefs.getString(KEY_MODEL, null)?.trim()?.ifBlank { null } ?: "gpt-4o-mini",
         )
 
     fun hasConfiguredCredentials(): Boolean = getCredentials().isConfigured()
@@ -36,6 +37,8 @@ class BaiduTranslationCredentialsRepository(context: Context) {
             } else {
                 putString(KEY_API_KEY, normalizedApiKey)
             }
+            val normalizedModel = credentials.model.trim()
+            if (normalizedModel.isEmpty()) remove(KEY_MODEL) else putString(KEY_MODEL, normalizedModel)
         }.apply()
     }
 
@@ -44,5 +47,6 @@ class BaiduTranslationCredentialsRepository(context: Context) {
         private const val FALLBACK_PREFS_NAME = "baidu_translation_credentials_fallback"
         private const val KEY_APP_ID = "app_id"
         private const val KEY_API_KEY = "api_key"
+        private const val KEY_MODEL = "model"
     }
 }

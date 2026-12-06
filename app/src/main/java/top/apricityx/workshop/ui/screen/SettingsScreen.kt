@@ -250,13 +250,13 @@ fun SettingsScreen(
             SettingsSectionCard {
             Text("翻译设置", style = MaterialTheme.typography.titleLarge)
             Text(
-                "描述翻译现在只走百度大模型文本翻译；需要配置 AppID 和 API Key。",
+                "描述翻译走大模型 API（OpenAI 兼容）；需配置 Base URL / API Key / 模型名。",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Text(
                 text = if (state.baiduTranslationApiKeyConfigured) {
-                    "当前已配置 AppID 和 API Key，描述翻译会直接调用百度大模型文本翻译。"
+                    "当前已配置大模型 API，描述翻译会直接调用。"
                 } else {
                     "当前尚未配置 AppID 和 API Key。如有需要，请按照教程配置。"
                 },
@@ -269,9 +269,9 @@ fun SettingsScreen(
             ) {
                 Text(
                     if (state.baiduTranslationApiKeyConfigured) {
-                        "配置百度大模型文本翻译凭据"
+                        "配置大模型翻译凭据"
                     } else {
-                        "添加百度大模型文本翻译凭据"
+                        "添加大模型翻译凭据"
                     },
                 )
             }

@@ -694,6 +694,7 @@ private fun WorkshopScreenScene(
                     state = state.baiduTranslationApiKeyState,
                     onAppIdChange = actions.onUpdateBaiduTranslationAppIdInput,
                     onApiKeyChange = actions.onUpdateBaiduTranslationApiKeyInput,
+                    onModelChange = actions.onUpdateBaiduTranslationModelInput,
                     onSave = actions.onSaveBaiduTranslationApiKey,
                     onTestTranslation = actions.onTestBaiduTranslationApiKey,
                     onOpenApiKeyGuide = { actions.onOpenExternalUrl(baiduApiKeyGuideUrl) },
@@ -722,10 +723,10 @@ private fun WorkshopUiState.titleForScreen(
         WorkshopScreenDestination.DownloadCenter -> "下载中心"
         WorkshopScreenDestination.DownloadTaskDetail -> selectedTask?.itemTitle ?: "任务详情"
         WorkshopScreenDestination.Settings -> "设置"
-        WorkshopScreenDestination.BaiduTranslationApiKey -> "百度大模型翻译配置"
+        WorkshopScreenDestination.BaiduTranslationApiKey -> "大模型翻译配置"
     }
 
-private const val baiduApiKeyGuideUrl = "https://fanyi-api.baidu.com/product/13"
+private const val baiduApiKeyGuideUrl = "https://platform.openai.com/docs/api-reference/chat"
 private const val updateQuarkDownloadUrl = "https://pan.quark.cn/s/2ffa884df03f"
 
 @Composable

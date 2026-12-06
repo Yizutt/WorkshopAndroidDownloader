@@ -433,6 +433,7 @@ class MainActivity : ComponentActivity() {
             onOpenBaiduTranslationApiKeyScreen = workshopViewModel::openBaiduTranslationApiKeyScreen,
             onUpdateBaiduTranslationAppIdInput = workshopViewModel::updateBaiduTranslationAppIdInput,
             onUpdateBaiduTranslationApiKeyInput = workshopViewModel::updateBaiduTranslationApiKeyInput,
+            onUpdateBaiduTranslationModelInput = workshopViewModel::updateBaiduTranslationModelInput,
             onSaveBaiduTranslationApiKey = workshopViewModel::saveBaiduTranslationApiKey,
             onTestBaiduTranslationApiKey = workshopViewModel::testBaiduTranslationConfiguration,
             onUpdateAutoCheckUpdates = workshopViewModel::updateAutoCheckUpdates,

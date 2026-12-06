@@ -116,6 +116,7 @@ data class WorkshopScreenActions(
     val onOpenBaiduTranslationApiKeyScreen: () -> Unit,
     val onUpdateBaiduTranslationAppIdInput: (String) -> Unit,
     val onUpdateBaiduTranslationApiKeyInput: (String) -> Unit,
+    val onUpdateBaiduTranslationModelInput: (String) -> Unit,
     val onSaveBaiduTranslationApiKey: () -> Unit,
     val onTestBaiduTranslationApiKey: () -> Unit,
     val onUpdateAutoCheckUpdates: (Boolean) -> Unit,
