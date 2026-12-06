@@ -44,9 +44,11 @@ class WorkshopBrowseRepository(
             .addQueryParameter("searchtext", searchQuery)
             .addQueryParameter("childpublishedfileid", "0")
             .addQueryParameter("l", languagePreferenceProvider().requestValue)
-            .addQueryParameter("browsesort", sortOption.browseSortValue)
+            .apply {
+                if (sortOption.browseSortValue.isNotBlank()) addQueryParameter("browsesort", sortOption.browseSortValue)
+                if (sortOption.actualSortValue.isNotBlank()) addQueryParameter("actualsort", sortOption.actualSortValue)
+            }
             .addQueryParameter("section", "readytouseitems")
-            .addQueryParameter("actualsort", sortOption.actualSortValue)
             .addQueryParameter("p", page.toString())
             .addQueryParameter("numperpage", "30")
         if (sortOption.supportsTimeWindow) {

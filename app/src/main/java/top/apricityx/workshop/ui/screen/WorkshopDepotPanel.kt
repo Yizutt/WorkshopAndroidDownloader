@@ -53,23 +53,32 @@ fun WorkshopDepotPanel(
             }.orEmpty()
             visibleDepots.forEach { d ->
                 val os = if (d.osList.isEmpty()) "all" else d.osList.joinToString("/")
-                val flag = if (d.encrypted) " · 加密" else ""
                 val zhName = d.dlcAppId?.let { state.depotNames[it] }
-                val dlc = when {
-                    zhName != null -> " · $zhName"
-                    d.dlcAppId != null -> " · DLC ${d.dlcAppId}"
-                    else -> ""
-                }
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                    Text(
-                        text = "#${d.depotId}  v${d.manifestId?.toString() ?: "-"}  ${fmtSize(d.sizeBytes)}  os=$os$dlc$flag",
-                        style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.weight(1f),
-                    )
-                    val manifest = d.manifestId
-                    if (manifest != null && manifest > 0uL) {
-                        WorkshopOutlinedButton(onClick = { onDownload(d.depotId, manifest) }) { Text("下载") }
+                val title = zhName ?: d.dlcAppId?.let { "DLC $it" } ?: "Depot #${d.depotId}"
+                val manifest = d.manifestId
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                        Text(
+                            text = title,
+                            style = MaterialTheme.typography.titleSmall,
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                        if (manifest != null && manifest > 0uL) {
+                            WorkshopOutlinedButton(onClick = { onDownload(d.depotId, manifest) }) { Text("下载") }
+                        }
                     }
+                    Text(
+                        text = "#${d.depotId} · 版本 v${d.manifestId?.toString() ?: "-"} · ${fmtSize(d.sizeBytes)}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        text = "os=$os" + (if (d.encrypted) " · 加密" else ""),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
         }

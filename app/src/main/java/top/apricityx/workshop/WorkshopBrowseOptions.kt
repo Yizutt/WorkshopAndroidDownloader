@@ -25,6 +25,11 @@ enum class WorkshopBrowseSortOption(
         actualSortValue = "totaluniquesubscribers",
         supportsTimeWindow = false,
     ),
+    Relevance(
+        browseSortValue = "",
+        actualSortValue = "",
+        supportsTimeWindow = false,
+    ),
 }
 
 enum class WorkshopBrowseTimeWindow(
@@ -45,6 +50,7 @@ fun WorkshopBrowseSortOption.displayName(): String =
         WorkshopBrowseSortOption.MostRecent -> "最新发布"
         WorkshopBrowseSortOption.LastUpdated -> "最近更新"
         WorkshopBrowseSortOption.MostSubscribed -> "订阅最多"
+        WorkshopBrowseSortOption.Relevance -> "相关度"
     }
 
 fun WorkshopBrowseTimeWindow.displayName(): String =

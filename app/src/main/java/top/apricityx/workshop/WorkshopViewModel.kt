@@ -3332,9 +3332,11 @@ class WorkshopViewModel(
             .addQueryParameter("searchtext", searchQuery)
             .addQueryParameter("childpublishedfileid", "0")
             .addQueryParameter("l", settingsRepository.getSteamLanguagePreference().requestValue)
-            .addQueryParameter("browsesort", sortOption.browseSortValue)
+            .apply {
+                if (sortOption.browseSortValue.isNotBlank()) addQueryParameter("browsesort", sortOption.browseSortValue)
+                if (sortOption.actualSortValue.isNotBlank()) addQueryParameter("actualsort", sortOption.actualSortValue)
+            }
             .addQueryParameter("section", "readytouseitems")
-            .addQueryParameter("actualsort", sortOption.actualSortValue)
             .addQueryParameter("p", page.toString())
             .addQueryParameter("numperpage", WORKSHOP_ITEMS_PER_PAGE.toString())
             .apply {
