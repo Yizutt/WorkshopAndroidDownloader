@@ -2064,13 +2064,14 @@ class WorkshopViewModel(
                 val client = okhttp3.OkHttpClient.Builder()
                     .applyDefaultHttpTimeouts().applySteamHttpCompatibility().dns(SteamDohDns()).applyAppNetworkLogging("appinfo").build()
                 val servers = top.apricityx.workshop.steam.protocol.SteamDirectoryClient(client).loadServers()
-                top.apricityx.workshop.steam.protocol.OkHttpSteamCmSession(client, diagnosticLogger = { line -> workshopLogInfo("PICS $line") }).use { s ->
+                top.apricityx.workshop.steam.protocol.OkHttpSteamCmSession(client, diagnosticLogger = { line -> workshopLogInfo("PICS $line"); android.util.Log.i("WorkshopPICS", line) }).use { s ->
                     s.connectAnonymous(servers)
                     top.apricityx.workshop.steam.protocol.SteamAppInfoClient(s).load(appId)
                 }
             }.onSuccess { info ->
                 _uiState.update { it.copy(gameWorkshopState = it.gameWorkshopState?.copy(depotLoading = false, depotInfo = info, depotMessage = "depot=${info.depots.size} dlc=${info.dlcAppIds.size}")) }
             }.onFailure { e ->
+                android.util.Log.e("WorkshopPICS", "depot appinfo load failed app=$appId", e)
                 _uiState.update { it.copy(gameWorkshopState = it.gameWorkshopState?.copy(depotLoading = false, depotMessage = "加载失败：${e.message}")) }
             }
         }
