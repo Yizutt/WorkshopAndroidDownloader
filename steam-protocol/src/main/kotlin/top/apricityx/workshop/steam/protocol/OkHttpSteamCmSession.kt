@@ -577,11 +577,17 @@ class OkHttpSteamCmSession(
                 .addApps(top.apricityx.workshop.steam.proto.CMsgClientPICSProductInfoRequest.AppInfo.newBuilder().setAppid(appId.toInt()))
                 .build(),
         )
+        diagnosticLogger("PICS appinfo request app=$appId job=$sourceJobId")
         if (webSocket?.send(packet.toByteString()) != true) {
             pendingRequests.remove(sourceJobId)
             throw SteamProtocolException("Failed to request appinfo for app=$appId")
         }
-        withTimeout(REQUEST_TIMEOUT_MS) { response.await() }
+        val resp = withTimeout(REQUEST_TIMEOUT_MS) { response.await() }
+        diagnosticLogger(
+            "PICS appinfo resp apps=${resp.appsList.size} pending=${resp.responsePending} entries=" +
+                resp.appsList.joinToString { "${it.appid}:buf${it.buffer.size()}" },
+        )
+        resp
     }
 
     override fun close() {

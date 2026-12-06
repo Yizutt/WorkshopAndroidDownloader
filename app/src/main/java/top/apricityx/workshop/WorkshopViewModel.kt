@@ -2064,7 +2064,7 @@ class WorkshopViewModel(
                 val client = okhttp3.OkHttpClient.Builder()
                     .applyDefaultHttpTimeouts().applySteamHttpCompatibility().dns(SteamDohDns()).applyAppNetworkLogging("appinfo").build()
                 val servers = top.apricityx.workshop.steam.protocol.SteamDirectoryClient(client).loadServers()
-                top.apricityx.workshop.steam.protocol.OkHttpSteamCmSession(client).use { s ->
+                top.apricityx.workshop.steam.protocol.OkHttpSteamCmSession(client, diagnosticLogger = { line -> workshopLogInfo("PICS $line") }).use { s ->
                     s.connectAnonymous(servers)
                     top.apricityx.workshop.steam.protocol.SteamAppInfoClient(s).load(appId)
                 }
