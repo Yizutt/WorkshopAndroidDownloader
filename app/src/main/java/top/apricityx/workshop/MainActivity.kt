@@ -419,6 +419,8 @@ class MainActivity : ComponentActivity() {
             onRunAgentRanking = workshopViewModel::runAgentRanking,
             onAgentDownloadPick = workshopViewModel::downloadAgentPick,
             onBatchDownloadCurrentWorkshop = workshopViewModel::downloadAllCurrentWorkshopItems,
+            onOpenDepotDialog = workshopViewModel::openDepotDialog,
+            onDismissDepotDialog = workshopViewModel::dismissDepotDialog,
             onNavigateToSettings = workshopViewModel::navigateToSettings,
             onOpenSteamLoginDialog = workshopViewModel::openSteamLoginDialog,
             onDismissSteamLoginDialog = workshopViewModel::dismissSteamLoginDialog,

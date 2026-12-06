@@ -22,6 +22,8 @@ object SteamPacketCodec {
     const val emsgClientSessionToken: Int = 850
     const val emsgClientGetDepotDecryptionKey: Int = 5438
     const val emsgClientGetDepotDecryptionKeyResponse: Int = 5439
+    const val emsgClientPICSProductInfoRequest: Int = 8903
+    const val emsgClientPICSProductInfoResponse: Int = 8904
     const val emsgClientServerUnavailable: Int = 5500
     const val emsgServiceMethodCallFromClientNonAuthed: Int = 9804
     const val emsgClientHello: Int = 9805

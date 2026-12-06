@@ -332,3 +332,22 @@ message CAuthentication_RefreshToken_Revoke_Request {
 
 message CAuthentication_RefreshToken_Revoke_Response {
 }
+
+message CMsgClientPICSProductInfoRequest {
+  message AppInfo { optional uint32 appid = 1; optional uint64 access_token = 2; }
+  repeated AppInfo apps = 1;
+  optional bool meta_data_only = 3;
+  optional uint32 num_previous_failures = 4;
+  optional bool single_file = 5;
+}
+message CMsgClientPICSProductInfoResponse {
+  message AppInfo {
+    optional uint32 appid = 1;
+    optional uint32 change_number = 2;
+    optional bool missing_token = 3;
+    optional bytes buffer = 4;
+    optional uint32 size = 5;
+  }
+  repeated AppInfo apps = 1;
+  optional bool response_pending = 3;
+}

@@ -596,6 +596,8 @@ private fun WorkshopScreenScene(
                         onAgentDownloadPick = actions.onAgentDownloadPick,
                         onDismissAgentDialog = actions.onDismissAgentDialog,
                         onBatchDownloadCurrent = actions.onBatchDownloadCurrentWorkshop,
+                        onOpenDepotDialog = actions.onOpenDepotDialog,
+                        onDismissDepotDialog = actions.onDismissDepotDialog,
                         modifier = Modifier.fillMaxSize(),
                     )
                 }

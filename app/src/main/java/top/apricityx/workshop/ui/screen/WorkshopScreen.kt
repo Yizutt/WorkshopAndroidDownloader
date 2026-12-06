@@ -102,6 +102,8 @@ data class WorkshopScreenActions(
     val onRunAgentRanking: () -> Unit,
     val onAgentDownloadPick: (ULong) -> Unit,
     val onBatchDownloadCurrentWorkshop: () -> Unit,
+    val onOpenDepotDialog: () -> Unit,
+    val onDismissDepotDialog: () -> Unit,
     val onNavigateToSettings: () -> Unit,
     val onOpenSteamLoginDialog: () -> Unit,
     val onDismissSteamLoginDialog: () -> Unit,

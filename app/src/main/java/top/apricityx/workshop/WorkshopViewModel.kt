@@ -42,6 +42,7 @@ import okhttp3.Request
 import top.apricityx.workshop.steam.protocol.DEFAULT_HTTP_TIMEOUT_SECONDS
 import top.apricityx.workshop.steam.protocol.applyDefaultHttpTimeouts
 import top.apricityx.workshop.steam.protocol.applySteamHttpCompatibility
+import top.apricityx.workshop.steam.protocol.applySteamHttpCompatibility
 import top.apricityx.workshop.steam.protocol.SteamPublishedFileQuery
 import top.apricityx.workshop.steam.protocol.STEAM_PUBLISHED_FILE_QUERY_TYPE_RANKED_BY_TEXT_SEARCH
 import top.apricityx.workshop.steam.protocol.SteamGuardChallengeType
@@ -2046,6 +2047,33 @@ class WorkshopViewModel(
                     _uiState.update { s -> s.copy(gameWorkshopState = s.gameWorkshopState?.copy(agentRunning = false, agentPicks = picks, agentRecommendation = result.recommendation, agentMessage = "为你筛选出 ${picks.size} 个候选，选择下载：")) }
                 }
             }.onFailure { e -> _uiState.update { s -> s.copy(gameWorkshopState = s.gameWorkshopState?.copy(agentRunning = false, agentMessage = e.message ?: "Agent 筛选失败")) } }
+        }
+    }
+
+    fun openDepotDialog() {
+        _uiState.update { it.copy(gameWorkshopState = it.gameWorkshopState?.copy(showDepotDialog = true, depotMessage = null)) }
+        loadGameDepotInfo()
+    }
+    fun dismissDepotDialog() { _uiState.update { it.copy(gameWorkshopState = it.gameWorkshopState?.copy(showDepotDialog = false)) } }
+    fun loadGameDepotInfo() {
+        val gs = _uiState.value.gameWorkshopState ?: return
+        if (gs.depotLoading) return
+        val appId = gs.game.appId
+        _uiState.update { it.copy(gameWorkshopState = it.gameWorkshopState?.copy(depotLoading = true, depotMessage = null, depotInfo = null)) }
+        viewModelScope.launch {
+            runCatching {
+                val client = okhttp3.OkHttpClient.Builder()
+                    .applyDefaultHttpTimeouts().applySteamHttpCompatibility().dns(SteamDohDns()).applyAppNetworkLogging("appinfo").build()
+                val servers = top.apricityx.workshop.steam.protocol.SteamDirectoryClient(client).loadServers()
+                top.apricityx.workshop.steam.protocol.OkHttpSteamCmSession(client).use { s ->
+                    s.connectAnonymous(servers)
+                    top.apricityx.workshop.steam.protocol.SteamAppInfoClient(s).load(appId)
+                }
+            }.onSuccess { info ->
+                _uiState.update { it.copy(gameWorkshopState = it.gameWorkshopState?.copy(depotLoading = false, depotInfo = info, depotMessage = "depot=${info.depots.size} dlc=${info.dlcAppIds.size}")) }
+            }.onFailure { e ->
+                _uiState.update { it.copy(gameWorkshopState = it.gameWorkshopState?.copy(depotLoading = false, depotMessage = "加载失败：${e.message}")) }
+            }
         }
     }
 

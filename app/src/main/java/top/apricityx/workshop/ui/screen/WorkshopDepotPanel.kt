@@ -1,0 +1,57 @@
+package top.apricityx.workshop.ui.screen
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import top.apricityx.workshop.GameWorkshopUiState
+import top.apricityx.workshop.ui.component.WorkshopOutlinedButton
+import top.apricityx.workshop.ui.component.WorkshopPanelCard
+
+/** 游戏信息/Depot 面板：展示 buildid、DLC 数、各 depot 的大小/os/gid/dlc/加密（PICS appinfo）。 */
+@Composable
+fun WorkshopDepotPanel(
+    state: GameWorkshopUiState,
+    onReload: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    WorkshopPanelCard {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                Text("游戏信息 / Depot", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                WorkshopOutlinedButton(onClick = onDismiss) { Text("关闭") }
+            }
+            val info = state.depotInfo
+            Text(
+                text = "buildid=${info?.buildId?.ifBlank { "-" } ?: "-"}  DLC=${info?.dlcAppIds?.size ?: 0}  depot=${info?.depots?.size ?: 0}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            state.depotMessage?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+            WorkshopOutlinedButton(onClick = onReload) { Text(if (state.depotLoading) "加载中…" else "重新加载") }
+            info?.depots?.forEach { d ->
+                val os = if (d.osList.isEmpty()) "all" else d.osList.joinToString("/")
+                val flag = if (d.encrypted) " · 加密" else ""
+                val dlc = d.dlcAppId?.let { " · DLC $it" }.orEmpty()
+                Text(
+                    text = "#${d.depotId}  ${fmtSize(d.sizeBytes)}  os=$os$dlc$flag",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+        }
+    }
+}
+
+private fun fmtSize(bytes: Long): String = when {
+    bytes <= 0 -> "-"
+    bytes < 1024 -> "$bytes B"
+    bytes < 1048576 -> "%.1f KB".format(bytes / 1024.0)
+    bytes < 1073741824 -> "%.1f MB".format(bytes / 1048576.0)
+    else -> "%.2f GB".format(bytes / 1073741824.0)
+}

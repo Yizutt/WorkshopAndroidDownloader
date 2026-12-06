@@ -200,6 +200,9 @@ interface SteamCmSession : Closeable {
     ): T
     suspend fun requestDepotDecryptionKey(appId: UInt, depotId: UInt): ByteArray
 
+    suspend fun requestAppInfo(appId: UInt): top.apricityx.workshop.steam.proto.CMsgClientPICSProductInfoResponse =
+        throw SteamProtocolException("Steam CM session does not support appinfo")
+
     val currentSession: kotlinx.coroutines.flow.StateFlow<SessionContext?>
 }
 

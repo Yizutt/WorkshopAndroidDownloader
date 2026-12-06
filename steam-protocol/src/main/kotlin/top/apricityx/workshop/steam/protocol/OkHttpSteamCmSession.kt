@@ -557,6 +557,33 @@ class OkHttpSteamCmSession(
         key
     }
 
+    override suspend fun requestAppInfo(
+        appId: UInt,
+    ): top.apricityx.workshop.steam.proto.CMsgClientPICSProductInfoResponse = retryRecoverableRequest {
+        val session = currentSession.value ?: throw SteamProtocolException("Steam CM session is not connected")
+        val sourceJobId = nextJobId.getAndIncrement()
+        val response = CompletableDeferred<top.apricityx.workshop.steam.proto.CMsgClientPICSProductInfoResponse>()
+        pendingRequests[sourceJobId] = PendingRequest(
+            methodName = "PICSProductInfo",
+            expectedEmsg = SteamPacketCodec.emsgClientPICSProductInfoResponse,
+            parser = top.apricityx.workshop.steam.proto.CMsgClientPICSProductInfoResponse.parser(),
+            deferred = response,
+        )
+        val packet = SteamPacketCodec.encode(
+            emsg = SteamPacketCodec.emsgClientPICSProductInfoRequest,
+            header = top.apricityx.workshop.steam.proto.CMsgProtoBufHeader.newBuilder()
+                .setClientSessionid(session.sessionId).setSteamid(session.steamId).setJobidSource(sourceJobId).build(),
+            body = top.apricityx.workshop.steam.proto.CMsgClientPICSProductInfoRequest.newBuilder()
+                .addApps(top.apricityx.workshop.steam.proto.CMsgClientPICSProductInfoRequest.AppInfo.newBuilder().setAppid(appId.toInt()))
+                .build(),
+        )
+        if (webSocket?.send(packet.toByteString()) != true) {
+            pendingRequests.remove(sourceJobId)
+            throw SteamProtocolException("Failed to request appinfo for app=$appId")
+        }
+        withTimeout(REQUEST_TIMEOUT_MS) { response.await() }
+    }
+
     override fun close() {
         closeTransport()
         scope.cancel()

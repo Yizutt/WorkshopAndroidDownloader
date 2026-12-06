@@ -87,6 +87,8 @@ fun GameWorkshopScreen(
     onAgentDownloadPick: (ULong) -> Unit,
     onDismissAgentDialog: () -> Unit,
     onBatchDownloadCurrent: () -> Unit,
+    onOpenDepotDialog: () -> Unit,
+    onDismissDepotDialog: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val listState = rememberSaveable(
@@ -145,6 +147,13 @@ fun GameWorkshopScreen(
         item {
             if (!state.showAgentDialog && state.items.isNotEmpty()) {
                 top.apricityx.workshop.ui.component.WorkshopOutlinedButton(onClick = onBatchDownloadCurrent) { androidx.compose.material3.Text("批量下载本页 ${state.items.size} 个") }
+            }
+        }
+        item {
+            if (state.showDepotDialog) {
+                WorkshopDepotPanel(state = state, onReload = onOpenDepotDialog, onDismiss = onDismissDepotDialog)
+            } else {
+                top.apricityx.workshop.ui.component.WorkshopOutlinedButton(onClick = onOpenDepotDialog) { androidx.compose.material3.Text("游戏信息 / Depot") }
             }
         }
         item {
