@@ -22,6 +22,13 @@ object SteamKeyValues {
         val nodes = readNodes(stream)
         return (nodes.firstOrNull { it.second is SteamKv.Section }?.second) as? SteamKv.Section
     }
+
+    fun parseRootOrWrap(bytes: ByteArray): SteamKv.Section {
+        val stream = ByteArrayInputStream(bytes)
+        val nodes = readNodes(stream)
+        val sec = nodes.firstOrNull { it.second is SteamKv.Section }?.second as? SteamKv.Section
+        return sec ?: SteamKv.Section("root", nodes)
+    }
     private fun readNodes(stream: ByteArrayInputStream): List<Pair<String, SteamKv>> {
         val out = ArrayList<Pair<String, SteamKv>>()
         while (true) {
@@ -53,11 +60,16 @@ data class SteamAppInfo(val appId: UInt, val buildId: String, val name: String, 
 
 object SteamAppInfoParser {
     fun parse(appId: UInt, buffer: ByteArray): SteamAppInfo {
-        val root = SteamKeyValues.parseRoot(buffer) ?: throw SteamProtocolException("Empty appinfo for app=$appId")
+        val root = SteamKeyValues.parseRootOrWrap(buffer)
         val appinfo = root.section("appinfo") ?: root
+        val headHex = buffer.take(24).joinToString("") { (it.toInt() and 0xff).toString(16).padStart(2, '0') }
         val common = appinfo.section("common")
         val extended = appinfo.section("extended")
         val depotsRoot = appinfo.section("depots")
+            ?: throw SteamProtocolException(
+                "No depots app=$appId head=$headHex size=${buffer.size} topKeys=" +
+                    appinfo.children.joinToString(",") { it.first },
+            )
         val buildId = depotsRoot?.section("branches")?.section("public")?.str("buildid").orEmpty()
         val dlcIds = extended?.str("listofdlc")?.split(',')?.mapNotNull { it.trim().toUIntOrNull() }.orEmpty()
         val depots = buildList {
