@@ -2221,6 +2221,10 @@ class WorkshopViewModel(
         )
     }
 
+    fun downloadItemsSelected(items: List<WorkshopBrowseItem>) {
+        items.forEach { downloadSingleItem(it) }
+    }
+
     fun downloadSingleItem(item: WorkshopBrowseItem): Boolean =
         enqueueWorkshopItems(
             appId = item.appId,

@@ -11,6 +11,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.TextButton
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
@@ -88,12 +92,14 @@ fun GameWorkshopScreen(
     onAgentOpenPick: (ULong) -> Unit,
     onDismissAgentDialog: () -> Unit,
     onBatchDownloadCurrent: () -> Unit,
+    onDownloadSelected: (List<WorkshopBrowseItem>) -> Unit,
     onOpenDepotDialog: () -> Unit,
     onDismissDepotDialog: () -> Unit,
     onDownloadDepot: (UInt, ULong) -> Unit,
     onDepotOsFilterChange: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    var showBatchDialog by remember { mutableStateOf(false) }
     val listState = rememberSaveable(
         state.game.appId.toString(),
         saver = LazyListState.Saver,
@@ -149,7 +155,7 @@ fun GameWorkshopScreen(
         }
         item {
             if (!state.showAgentDialog && state.items.isNotEmpty()) {
-                top.apricityx.workshop.ui.component.WorkshopOutlinedButton(onClick = onBatchDownloadCurrent) { androidx.compose.material3.Text("批量下载本页 ${state.items.size} 个") }
+                top.apricityx.workshop.ui.component.WorkshopOutlinedButton(onClick = { showBatchDialog = true }) { androidx.compose.material3.Text("批量下载本页 ${state.items.size} 个") }
             }
         }
         item {
@@ -309,6 +315,13 @@ fun GameWorkshopScreen(
                 }
             }
         }
+    }
+    if (showBatchDialog) {
+        BatchDownloadSelectionDialog(
+            items = state.items,
+            onDismiss = { showBatchDialog = false },
+            onConfirm = { list -> onDownloadSelected(list); showBatchDialog = false },
+        )
     }
 }
 
@@ -587,5 +600,46 @@ private fun WorkshopDownloadActionButton(
             WorkshopModStatus.NotDownloaded,
             -> null
         },
+    )
+}
+
+@Composable
+private fun BatchDownloadSelectionDialog(
+    items: List<WorkshopBrowseItem>,
+    onDismiss: () -> Unit,
+    onConfirm: (List<WorkshopBrowseItem>) -> Unit,
+) {
+    var selected by remember(items) { mutableStateOf(items.map { it.publishedFileId }.toSet()) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("选择要下载的模组（${selected.size}/${items.size}）") },
+        text = {
+            LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(max = 420.dp)) {
+                item {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth().clickable {
+                            selected = if (selected.size == items.size) emptySet() else items.map { it.publishedFileId }.toSet()
+                        },
+                    ) {
+                        Checkbox(checked = selected.size == items.size, onCheckedChange = null)
+                        Text("全选")
+                    }
+                }
+                items(items, key = { it.publishedFileId }) { w ->
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth().clickable {
+                            selected = if (w.publishedFileId in selected) selected - w.publishedFileId else selected + w.publishedFileId
+                        },
+                    ) {
+                        Checkbox(checked = w.publishedFileId in selected, onCheckedChange = null)
+                        Text(w.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = { onConfirm(items.filter { it.publishedFileId in selected }) }) { Text("下载选中") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } },
     )
 }

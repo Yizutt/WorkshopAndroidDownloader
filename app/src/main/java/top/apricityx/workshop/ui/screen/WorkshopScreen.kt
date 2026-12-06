@@ -104,6 +104,7 @@ data class WorkshopScreenActions(
     val onAgentDownloadPick: (ULong) -> Unit,
     val onAgentOpenPick: (ULong) -> Unit,
     val onBatchDownloadCurrentWorkshop: () -> Unit,
+    val onDownloadSelected: (List<WorkshopBrowseItem>) -> Unit,
     val onOpenDepotDialog: () -> Unit,
     val onDismissDepotDialog: () -> Unit,
     val onDownloadDepot: (UInt, ULong) -> Unit,

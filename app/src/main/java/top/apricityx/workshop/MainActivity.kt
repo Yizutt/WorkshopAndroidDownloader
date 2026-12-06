@@ -421,6 +421,7 @@ class MainActivity : ComponentActivity() {
             onAgentDownloadPick = workshopViewModel::downloadAgentPick,
             onAgentOpenPick = workshopViewModel::openAgentPick,
             onBatchDownloadCurrentWorkshop = workshopViewModel::downloadAllCurrentWorkshopItems,
+            onDownloadSelected = workshopViewModel::downloadItemsSelected,
             onOpenDepotDialog = workshopViewModel::openDepotDialog,
             onDismissDepotDialog = workshopViewModel::dismissDepotDialog,
             onDownloadDepot = workshopViewModel::downloadDepot,

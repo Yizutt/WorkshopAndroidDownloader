@@ -598,6 +598,7 @@ private fun WorkshopScreenScene(
                         onAgentOpenPick = actions.onAgentOpenPick,
                         onDismissAgentDialog = actions.onDismissAgentDialog,
                         onBatchDownloadCurrent = actions.onBatchDownloadCurrentWorkshop,
+                        onDownloadSelected = actions.onDownloadSelected,
                         onOpenDepotDialog = actions.onOpenDepotDialog,
                         onDismissDepotDialog = actions.onDismissDepotDialog,
                         onDownloadDepot = actions.onDownloadDepot,
