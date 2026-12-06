@@ -82,6 +82,41 @@ class WorkshopDownloadEngine(
         }
     }
 
+    /** 直接下载某个游戏 depot（游戏本体/DLC 内容）：复用 UGC depot 拉取管线。 */
+    fun downloadDepot(
+        appId: UInt,
+        depotId: UInt,
+        manifestId: ULong,
+        title: String,
+        outputDir: File,
+    ): Flow<DownloadEvent> = channelFlow {
+        outputDir.mkdirs()
+        val logFile = File(outputDir, "download.log").apply { parentFile?.mkdirs(); runCatching { writeText("") } }
+        suspend fun emitLog(message: String) {
+            runCatching { logFile.parentFile?.mkdirs(); logFile.appendText("[${Instant.now()}] $message\n") }
+            send(DownloadEvent.LogAppended(message))
+        }
+        try {
+            send(DownloadEvent.StateChanged(DownloadState.Connecting))
+            emitLog("Depot download app=$appId depot=$depotId manifest=$manifestId")
+            ugcWorkshopDownloader.download(
+                request = WorkshopDownloadRequest(appId = appId, publishedFileId = 0uL, outputDir = outputDir),
+                item = ResolvedWorkshopItem.UgcManifestItem(manifestId = manifestId, depotId = depotId, title = title, metadataJson = ""),
+                emit = { send(it) },
+                log = { emitLog(it) },
+            )
+            val files = discoverFiles(outputDir)
+            emitLog("Depot download finished. files=${files.size}")
+            send(DownloadEvent.Completed(files))
+            send(DownloadEvent.StateChanged(DownloadState.Success))
+        } catch (error: Throwable) {
+            if (error is CancellationException) throw error
+            emitLog("Depot download failed: ${error.message}")
+            send(DownloadEvent.Failed(error.message ?: "depot download failed"))
+            send(DownloadEvent.StateChanged(DownloadState.Failed))
+        }
+    }
+
     companion object {
         fun createDefault(
             client: OkHttpClient = newDefaultOkHttpClient(),

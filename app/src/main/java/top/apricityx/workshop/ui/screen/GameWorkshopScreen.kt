@@ -89,6 +89,7 @@ fun GameWorkshopScreen(
     onBatchDownloadCurrent: () -> Unit,
     onOpenDepotDialog: () -> Unit,
     onDismissDepotDialog: () -> Unit,
+    onDownloadDepot: (UInt, ULong) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val listState = rememberSaveable(
@@ -151,7 +152,7 @@ fun GameWorkshopScreen(
         }
         item {
             if (state.showDepotDialog) {
-                WorkshopDepotPanel(state = state, onReload = onOpenDepotDialog, onDismiss = onDismissDepotDialog)
+                WorkshopDepotPanel(state = state, onReload = onOpenDepotDialog, onDismiss = onDismissDepotDialog, onDownload = onDownloadDepot)
             } else {
                 top.apricityx.workshop.ui.component.WorkshopOutlinedButton(onClick = onOpenDepotDialog) { androidx.compose.material3.Text("游戏信息 / Depot") }
             }

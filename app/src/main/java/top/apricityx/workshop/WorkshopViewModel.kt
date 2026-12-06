@@ -41,6 +41,8 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import top.apricityx.workshop.steam.protocol.DEFAULT_HTTP_TIMEOUT_SECONDS
 import top.apricityx.workshop.steam.protocol.applyDefaultHttpTimeouts
+import top.apricityx.workshop.workshop.DownloadEvent
+import top.apricityx.workshop.workshop.WorkshopDownloadEngine
 import top.apricityx.workshop.steam.protocol.applySteamHttpCompatibility
 import top.apricityx.workshop.steam.protocol.applySteamHttpCompatibility
 import top.apricityx.workshop.steam.protocol.SteamPublishedFileQuery
@@ -2165,6 +2167,40 @@ class WorkshopViewModel(
             gameTitle = _uiState.value.gameWorkshopState?.game?.name ?: "Workshop",
             items = listOf(item),
         )
+
+    /** 下载某个游戏 depot 到 Download/steam/<游戏>/<depot>（游戏本体/DLC 内容）。 */
+    fun downloadDepot(depotId: UInt, manifestId: ULong) {
+        val gs = _uiState.value.gameWorkshopState ?: return
+        if (manifestId == 0uL) {
+            viewModelScope.launch { _toastMessages.emit("depot $depotId 缺少清单(gid)，无法下载。") }
+            return
+        }
+        val appId = gs.game.appId
+        val gameName = gs.game.name.ifBlank { appId.toString() }.replace(Regex("[\\\\/:*?\"<>|]"), "_")
+        val title = "#$appId depot $depotId"
+        viewModelScope.launch {
+            _uiState.update { it.copy(gameWorkshopState = it.gameWorkshopState?.copy(depotMessage = "开始下载 depot $depotId …")) }
+            runCatching {
+                val client = okhttp3.OkHttpClient.Builder()
+                    .applyDefaultHttpTimeouts().applySteamHttpCompatibility().dns(SteamDohDns()).applyAppNetworkLogging("depot-download").build()
+                val engine = WorkshopDownloadEngine.createDefault(client = client)
+                val app = getApplication<android.app.Application>()
+                val base = app.getExternalFilesDir(android.os.Environment.DIRECTORY_DOWNLOADS) ?: app.filesDir
+                val outDir = java.io.File(java.io.File(base, "steam"), "$gameName/$depotId")
+                engine.downloadDepot(appId, depotId, manifestId, title, outDir).collect { ev ->
+                    when (ev) {
+                        is DownloadEvent.StateChanged -> _uiState.update { s -> s.copy(gameWorkshopState = s.gameWorkshopState?.copy(depotMessage = "depot $depotId：${ev.state}")) }
+                        is DownloadEvent.Failed -> _uiState.update { s -> s.copy(gameWorkshopState = s.gameWorkshopState?.copy(depotMessage = "depot $depotId 失败：${ev.message}")) }
+                        is DownloadEvent.Progress -> Unit
+                        else -> Unit
+                    }
+                }
+                _uiState.update { s -> s.copy(gameWorkshopState = s.gameWorkshopState?.copy(depotMessage = "depot $depotId 下载完成 → ${outDir.absolutePath}")) }
+            }.onFailure { e ->
+                _uiState.update { s -> s.copy(gameWorkshopState = s.gameWorkshopState?.copy(depotMessage = "depot $depotId 下载失败：${e.message}")) }
+            }
+        }
+    }
 
     fun addWorkshopItemToModLibrary(item: WorkshopBrowseItem) {
         viewModelScope.launch {

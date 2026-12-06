@@ -14,12 +14,13 @@ import top.apricityx.workshop.GameWorkshopUiState
 import top.apricityx.workshop.ui.component.WorkshopOutlinedButton
 import top.apricityx.workshop.ui.component.WorkshopPanelCard
 
-/** 游戏信息/Depot 面板：展示 buildid、DLC 数、各 depot 的大小/os/gid/dlc/加密（PICS appinfo）。 */
+/** 游戏信息/Depot 面板：buildid/DLC/各 depot（大小/os/gid/dlc/加密），可逐 depot 下载。 */
 @Composable
 fun WorkshopDepotPanel(
     state: GameWorkshopUiState,
     onReload: () -> Unit,
     onDismiss: () -> Unit,
+    onDownload: (UInt, ULong) -> Unit,
 ) {
     WorkshopPanelCard {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -39,10 +40,17 @@ fun WorkshopDepotPanel(
                 val os = if (d.osList.isEmpty()) "all" else d.osList.joinToString("/")
                 val flag = if (d.encrypted) " · 加密" else ""
                 val dlc = d.dlcAppId?.let { " · DLC $it" }.orEmpty()
-                Text(
-                    text = "#${d.depotId}  ${fmtSize(d.sizeBytes)}  os=$os$dlc$flag",
-                    style = MaterialTheme.typography.bodySmall,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        text = "#${d.depotId}  ${fmtSize(d.sizeBytes)}  os=$os$dlc$flag",
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.weight(1f),
+                    )
+                    val manifest = d.manifestId
+                    if (manifest != null && manifest > 0uL) {
+                        WorkshopOutlinedButton(onClick = { onDownload(d.depotId, manifest) }) { Text("下载") }
+                    }
+                }
             }
         }
     }

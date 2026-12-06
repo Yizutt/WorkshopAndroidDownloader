@@ -98,7 +98,7 @@ class UgcWorkshopDownloader(
             }
             val cdnAuthTokenCache = ConcurrentHashMap<String, String>()
 
-            val depotKey = if (connectResult.isSuccess) runCatching {
+            var depotKey = if (connectResult.isSuccess) runCatching {
                 session.requestDepotDecryptionKey(
                     appId = request.appId,
                     depotId = item.depotId,
@@ -109,6 +109,11 @@ class UgcWorkshopDownloader(
                 if (it is CancellationException) throw it
                 log("Depot key request failed for depot=${item.depotId}: ${it.message}")
             }.getOrNull() else null
+            if (depotKey == null) {
+                depotKey = runCatching { SteamDepotKeySource(client).keyFor(request.appId, item.depotId) }
+                    .onSuccess { if (it != null) log("Using community depot key for depot=${item.depotId}") }
+                    .getOrNull()
+            }
 
             val manifest = downloadManifest(
                 appId = request.appId,

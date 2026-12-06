@@ -421,6 +421,7 @@ class MainActivity : ComponentActivity() {
             onBatchDownloadCurrentWorkshop = workshopViewModel::downloadAllCurrentWorkshopItems,
             onOpenDepotDialog = workshopViewModel::openDepotDialog,
             onDismissDepotDialog = workshopViewModel::dismissDepotDialog,
+            onDownloadDepot = workshopViewModel::downloadDepot,
             onNavigateToSettings = workshopViewModel::navigateToSettings,
             onOpenSteamLoginDialog = workshopViewModel::openSteamLoginDialog,
             onDismissSteamLoginDialog = workshopViewModel::dismissSteamLoginDialog,

@@ -104,6 +104,7 @@ data class WorkshopScreenActions(
     val onBatchDownloadCurrentWorkshop: () -> Unit,
     val onOpenDepotDialog: () -> Unit,
     val onDismissDepotDialog: () -> Unit,
+    val onDownloadDepot: (UInt, ULong) -> Unit,
     val onNavigateToSettings: () -> Unit,
     val onOpenSteamLoginDialog: () -> Unit,
     val onDismissSteamLoginDialog: () -> Unit,
