@@ -381,6 +381,8 @@ class WorkshopPublicExportManager(
         autoRenameToModName: Boolean,
     ): String {
         val originalName = file.relativePath.substringAfterLast('/')
+        val originalBase = originalName.substringBeforeLast('.', originalName)
+        if ('.' in originalName && originalBase.isNotEmpty() && originalBase.all(Char::isDigit)) return originalName
         val metadataTitle = metadata?.title
             ?.takeIf { it.isNotBlank() }
             ?.let(::sanitizeFileName)
@@ -477,8 +479,10 @@ class WorkshopPublicExportManager(
             append('/')
             append(sanitizeDirectorySegment(itemTitle, fallback = "mod"))
             append('/')
-            append(sanitizeDirectorySegment(versionId, fallback = LEGACY_MOD_VERSION_ID))
-            append('/')
+            if (versionId.isNotBlank()) {
+                append(sanitizeDirectorySegment(versionId, fallback = LEGACY_MOD_VERSION_ID))
+                append('/')
+            }
         }
 
         fun buildDownloadSubdirectoryPath(

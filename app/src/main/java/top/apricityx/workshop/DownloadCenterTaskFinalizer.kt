@@ -21,12 +21,14 @@ class DownloadCenterTaskFinalizer(
         val resolvedItemTitle = metadata?.title?.takeIf(String::isNotBlank) ?: task.itemTitle
         val version = resolveWorkshopModVersion(metadata)
         log("解析元数据完成。resolvedItemTitle=$resolvedItemTitle")
+        val exportFiles = renameSinglePayloadToModId(stagingDir, downloadedFiles, task.publishedFileId)
+        log("导出文件准备：input=${downloadedFiles.size} export=${exportFiles.size}（单文件按 mod ID 命名）")
         val exportedFiles = publicExportManager.exportDownloadedFiles(
             gameTitle = task.gameTitle,
             itemTitle = resolvedItemTitle,
-            versionId = version.versionId,
+            versionId = "",
             stagingDir = stagingDir,
-            files = downloadedFiles,
+            files = exportFiles,
             log = log,
         )
         log("公共导出完成。exportedFiles=${exportedFiles.size}")
@@ -107,6 +109,26 @@ class DownloadCenterTaskFinalizer(
         } else {
             log("模组库索引更新失败：${result.exceptionOrNull()?.summary() ?: "未知错误"}")
         }
+    }
+    /** 单文件结果重命名为 `<modId>.<原扩展名>`（如 2128885110.zip）。多文件/失败原样返回。 */
+    private fun renameSinglePayloadToModId(
+        stagingDir: File,
+        files: List<DownloadedFileInfo>,
+        publishedFileId: ULong,
+    ): List<DownloadedFileInfo> {
+        if (files.size != 1) return files
+        val only = files.first()
+        val src = File(stagingDir, only.relativePath.replace('/', File.separatorChar))
+        if (!src.isFile) return files
+        val ext = src.name.substringAfterLast('.', "").takeIf { it.isNotBlank() && it.length <= 8 }
+        val newName = if (ext != null) "$publishedFileId.$ext" else "$publishedFileId"
+        if (src.name == newName) return files
+        return runCatching {
+            val dst = File(stagingDir, newName)
+            if (dst.exists()) dst.delete()
+            if (!src.renameTo(dst)) { src.copyTo(dst, overwrite = true); src.delete() }
+            if (dst.isFile) listOf(DownloadedFileInfo(newName, dst.length(), System.currentTimeMillis())) else files
+        }.getOrElse { files }
     }
 }
 

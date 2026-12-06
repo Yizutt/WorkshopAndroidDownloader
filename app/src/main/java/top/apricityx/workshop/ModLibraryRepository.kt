@@ -67,10 +67,10 @@ class ModLibraryRepository(
                 files = files.sortedBy(ExportedDownloadFile::relativePath),
                 isTrackingOnly = false,
             )
+            // 下载历史去重（新覆盖旧）：同一模组只保留最新一条
             val updated = (
                 currentEntries.filterNot { entry ->
-                    (entry.appId == appId && entry.publishedFileId == publishedFileId && entry.isTrackingOnly) ||
-                        entry.matches(appId, publishedFileId, normalizedVersionId)
+                    entry.appId == appId && entry.publishedFileId == publishedFileId
                 } + updatedEntry
                 ).sortedForDisplay()
             store.saveEntries(updated)
