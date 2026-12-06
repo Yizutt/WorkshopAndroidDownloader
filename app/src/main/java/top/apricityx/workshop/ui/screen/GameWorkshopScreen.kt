@@ -626,7 +626,7 @@ private fun BatchDownloadSelectionDialog(
                         Text("全选")
                     }
                 }
-                items(items, key = { it.publishedFileId }) { w ->
+                items(items, key = { it.publishedFileId.toString() }) { w ->
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.fillMaxWidth().clickable {
