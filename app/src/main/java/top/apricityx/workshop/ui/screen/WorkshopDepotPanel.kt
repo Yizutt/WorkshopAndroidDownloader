@@ -54,10 +54,15 @@ fun WorkshopDepotPanel(
             visibleDepots.forEach { d ->
                 val os = if (d.osList.isEmpty()) "all" else d.osList.joinToString("/")
                 val flag = if (d.encrypted) " · 加密" else ""
-                val dlc = d.dlcAppId?.let { " · DLC $it" }.orEmpty()
+                val zhName = d.dlcAppId?.let { state.depotNames[it] }
+                val dlc = when {
+                    zhName != null -> " · $zhName"
+                    d.dlcAppId != null -> " · DLC ${d.dlcAppId}"
+                    else -> ""
+                }
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                     Text(
-                        text = "#${d.depotId}  ${fmtSize(d.sizeBytes)}  os=$os$dlc$flag",
+                        text = "#${d.depotId}  v${d.manifestId?.toString() ?: "-"}  ${fmtSize(d.sizeBytes)}  os=$os$dlc$flag",
                         style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.weight(1f),
                     )

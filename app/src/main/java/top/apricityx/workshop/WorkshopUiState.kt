@@ -156,6 +156,7 @@ data class GameWorkshopUiState(
     val depotInfo: top.apricityx.workshop.steam.protocol.SteamAppInfo? = null,
     val depotMessage: String? = null,
     val depotOsFilter: String = "all",
+    val depotNames: Map<UInt, String> = emptyMap(),
 )
 
 data class AgentPick(val publishedFileId: ULong, val title: String, val reason: String, val descriptionSnippet: String = "")

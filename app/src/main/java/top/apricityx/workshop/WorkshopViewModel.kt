@@ -2069,6 +2069,18 @@ class WorkshopViewModel(
         loadGameDepotInfo()
     }
     fun dismissDepotDialog() { _uiState.update { it.copy(gameWorkshopState = it.gameWorkshopState?.copy(showDepotDialog = false)) } }
+    private suspend fun fetchZhAppName(client: okhttp3.OkHttpClient, appId: UInt): String? =
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            val url = "https://steamstore-a.akamaihd.net/api/appdetails?appids=$appId&l=schinese&filters=basic"
+            val req = okhttp3.Request.Builder().url(url).build()
+            client.newCall(req).execute().use { resp ->
+                val body = resp.body?.string() ?: return@withContext null
+                val obj = org.json.JSONObject(body).optJSONObject(appId.toString()) ?: return@withContext null
+                if (!obj.optBoolean("success")) return@withContext null
+                obj.optJSONObject("data")?.optString("name")?.takeIf { it.isNotBlank() }
+            }
+        }
+
     fun loadGameDepotInfo() {
         val gs = _uiState.value.gameWorkshopState ?: return
         if (gs.depotLoading) return
@@ -2100,9 +2112,18 @@ class WorkshopViewModel(
                             )
                         }
                         .getOrThrow()
+                        .let { info ->
+                            val names = buildMap<UInt, String> {
+                                runCatching { fetchZhAppName(client, appId) }.getOrNull()?.let { put(appId, it) }
+                                info.dlcAppIds.forEach { id ->
+                                    runCatching { fetchZhAppName(client, id) }.getOrNull()?.let { put(id, it) }
+                                }
+                            }
+                            info to names
+                        }
                 }
-            }.onSuccess { info ->
-                _uiState.update { it.copy(gameWorkshopState = it.gameWorkshopState?.copy(depotLoading = false, depotInfo = info, depotMessage = "depot=${info.depots.size} dlc=${info.dlcAppIds.size}")) }
+            }.onSuccess { (info, names) ->
+                _uiState.update { it.copy(gameWorkshopState = it.gameWorkshopState?.copy(depotLoading = false, depotInfo = info, depotNames = names, depotMessage = "depot=${info.depots.size} dlc=${info.dlcAppIds.size}")) }
             }.onFailure { e ->
                 android.util.Log.e("WorkshopPICS", "depot appinfo load failed app=$appId", e)
                 _uiState.update { it.copy(gameWorkshopState = it.gameWorkshopState?.copy(depotLoading = false, depotMessage = "加载失败：${e.message}")) }
